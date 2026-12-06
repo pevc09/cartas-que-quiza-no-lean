@@ -1,0 +1,4 @@
+# Configuración local de la herramienta
+.claude/
+# El WAV se vuelve a generar con sonido/huayno_cusco.js
+sonido/*.wav

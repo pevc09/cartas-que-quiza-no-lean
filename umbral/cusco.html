@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Querido Cusco — Cartas que quizá no lean</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Homemade+Apple&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="media/cusco/pan/f_001.webp">
+<style>
+  :root {
+    --night: #0a0705;
+    --lamp: #f1d9a6;
+    --page: #f6ead0;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { background: var(--night); }
+  body {
+    background: var(--night);
+    color: var(--page);
+    font-family: "EB Garamond", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ---------- La imagen: fija, detrás de la carta ---------- */
+  .stage {
+    position: fixed; left: 0; top: 0; width: 100%;
+    height: 100vh; height: 100lvh;
+    overflow: hidden; background: var(--night);
+  }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .dusk {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: linear-gradient(to top, #f2a04c, #c4622a);
+    mix-blend-mode: multiply;
+  }
+  .grain {
+    position: absolute; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(10,7,5,.6) 100%);
+  }
+  .veil { position: absolute; inset: 0; pointer-events: none; background: var(--night); opacity: .4; }
+
+  .back {
+    position: fixed; z-index: 5; left: clamp(16px, 3vw, 34px); top: clamp(14px, 3vh, 28px);
+    font-size: 12px; letter-spacing: .3em; text-transform: uppercase;
+    color: var(--lamp); text-decoration: none; opacity: .6;
+    text-shadow: 0 1px 12px rgba(0,0,0,.8);
+    padding: 8px 0;
+  }
+  .back:hover, .back:focus-visible { opacity: 1; }
+  .back:focus-visible { outline: 1px solid var(--lamp); outline-offset: 6px; }
+  .sound {
+    position: fixed; z-index: 5; right: clamp(16px, 3vw, 34px); top: clamp(14px, 3vh, 28px);
+    display: flex; align-items: center; gap: 10px;
+    font: inherit; font-size: 12px; letter-spacing: .3em; text-transform: uppercase;
+    color: var(--lamp); background: none; border: 0; padding: 8px 0; cursor: pointer;
+    opacity: .6; text-shadow: 0 1px 12px rgba(0,0,0,.8);
+  }
+  .sound:hover, .sound:focus-visible, .sound[data-state="waiting"] { opacity: 1; }
+  .sound:focus-visible { outline: 1px solid var(--lamp); outline-offset: 6px; }
+  .sound i { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .sound i b { width: 2px; height: 100%; background: currentColor; transform-origin: 50% 100%; transform: scaleY(.25); }
+  .sound[data-state="on"] i b { animation: bars 1.1s ease-in-out infinite; }
+  .sound[data-state="on"] i b:nth-child(2) { animation-delay: -.4s; }
+  .sound[data-state="on"] i b:nth-child(3) { animation-delay: -.75s; }
+  .sound[data-state="waiting"] span { animation: wait 2.2s ease-in-out infinite; }
+  @keyframes bars { 0%,100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+  @keyframes wait { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+  .progress { position: fixed; z-index: 5; left: 0; bottom: 0; height: 2px; width: 100%; pointer-events: none; }
+  .progress i { display: block; height: 100%; width: 100%; background: var(--lamp); opacity: .5; transform-origin: 0 50%; transform: scaleX(0); }
+
+  /* ---------- La carta: corre sobre la imagen ---------- */
+  main { position: relative; z-index: 2; }
+  .blk { position: relative; }
+
+  .open {
+    min-height: 100vh; min-height: 100svh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px;
+  }
+  .kicker { font-size: 12px; letter-spacing: .42em; text-transform: uppercase; opacity: .7; color: var(--lamp); }
+  .open h1 {
+    font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 400;
+    font-size: clamp(46px, 9vw, 124px); line-height: 1; margin-top: 18px;
+    text-wrap: balance; text-shadow: 0 2px 40px rgba(0,0,0,.7);
+  }
+  .open .hint {
+    position: absolute; left: 0; right: 0; bottom: clamp(26px, 8vh, 76px);
+    font-size: 14px; letter-spacing: .2em; text-transform: uppercase; opacity: .75; color: var(--lamp);
+    transition: opacity .6s ease;
+  }
+  .open .hint.off { opacity: 0; }
+  .open .hint .arrow { display: block; margin: 12px auto 0; width: 1px; height: 34px;
+    background: linear-gradient(var(--lamp), transparent); animation: drip 1.9s ease-in-out infinite; }
+  @keyframes drip { 0%,100% { transform: translateY(-4px); opacity: .3; } 50% { transform: translateY(6px); opacity: 1; } }
+
+  .txt { display: flex; padding: 30vh clamp(22px, 8vw, 150px); }
+  .txt.l { justify-content: flex-start; }
+  .txt.r { justify-content: flex-end; }
+  .txt.c { justify-content: center; }
+  .col { width: min(31em, 100%); font-size: clamp(20px, 1.55vw, 25px); line-height: 1.6; }
+  @media (min-width: 900px) { .txt.l .col, .txt.r .col { width: min(27em, 42vw); } }
+  .col p { text-wrap: pretty; text-shadow: 0 1px 18px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.7); }
+  .col p + p { margin-top: 1.1em; }
+  .col .hand { font-family: "Homemade Apple", cursive; font-size: 1.02em; line-height: 1.7; color: var(--lamp); }
+  .col p + .hand { margin-top: .9em; }
+  .big .col { width: min(22em, 100%); font-size: clamp(28px, 3.5vw, 54px); }
+  .big .col p {
+    font-family: "Cormorant Garamond", serif; font-style: italic; line-height: 1.16;
+    text-align: center; text-wrap: balance;
+  }
+
+  .gap { height: calc(var(--h) * 1vh); }
+  .cap {
+    position: absolute; left: 0; right: 0; top: var(--y);
+    text-align: center; padding: 9vh clamp(22px, 12vw, 240px);
+    font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 500;
+    font-size: clamp(25px, 2.9vw, 42px); line-height: 1.2; text-wrap: balance;
+    text-shadow: 0 0 24px rgba(0,0,0,.9), 0 1px 3px rgba(0,0,0,.9);
+    /* una sombra blanda detrás de la frase: la imagen sigue limpia alrededor */
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(10,7,5,.74) 0%, rgba(10,7,5,.5) 45%, transparent 100%);
+  }
+
+  .s { opacity: 0; filter: blur(5px); transition: opacity 1.1s ease, filter 1.1s ease; }
+  .in .s { opacity: 1; filter: none; }
+
+  /* ---------- Final de la carta ---------- */
+  .end {
+    position: relative; z-index: 3; background: var(--night);
+    padding: 12vh 22px 16vh; text-align: center; color: var(--lamp);
+  }
+  .end::before {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 50vh;
+    background: linear-gradient(to bottom, transparent, var(--night)); pointer-events: none;
+  }
+  .film {
+    width: min(760px, 100%); aspect-ratio: 16 / 9; margin: 34px auto 0;
+    border: 1px solid rgba(241,217,166,.28);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px;
+  }
+  .film b { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 400; font-size: clamp(26px, 4vw, 40px); }
+  .film span { font-size: 15px; opacity: .55; max-width: 26em; line-height: 1.45; }
+  .nextup { margin-top: 14vh; }
+  .nextup .title {
+    font-family: "Cormorant Garamond", serif; font-style: italic;
+    font-size: clamp(32px, 5.4vw, 60px); line-height: 1.1; margin-top: 18px; opacity: .9;
+  }
+  .nextup .soon { margin-top: 14px; font-size: 14px; letter-spacing: .14em; opacity: .45; }
+  .end a { color: var(--lamp); }
+  .end .again { display: inline-block; margin-top: 9vh; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; opacity: .6; text-decoration: none; padding: 10px; }
+  .end .again:hover, .end .again:focus-visible { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .open .hint .arrow, .sound i b, .sound span { animation: none !important; }
+    .sound[data-state="on"] i b { transform: scaleY(.8); }
+    .s { transition: opacity .3s linear; filter: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage" aria-hidden="true">
+  <canvas id="cv"></canvas>
+  <div class="dusk" id="dusk"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+  <div class="veil" id="veil"></div>
+</div>
+
+<a class="back" href="index.html">← El sobre</a>
+<button class="sound" id="sound" type="button" aria-pressed="false" data-state="off"><i aria-hidden="true"><b></b><b></b><b></b></i><span>Activar sonido</span></button>
+<div class="progress"><i id="bar"></i></div>
+
+<!--
+  Cada bloque dice qué tramo del clip recorre mientras cruza el centro de la pantalla:
+  data-f="desde,hasta" (fotogramas 0–95). Los bloques .txt oscurecen la imagen para leer (data-veil);
+  los .gap son los momentos «imagen, sin voz» del guion: la imagen queda limpia y avanza.
+  data-vol es cuánto suena la música ahí (0–1); lo hereda de la escena si el bloque no lo dice.
+  La música es la postal: baja en la cocina de la abuela y casi calla cuando la carta cuenta «la otra parte».
+-->
+<main id="carta">
+
+  <!-- ===== El pan ===== -->
+  <section data-scene="pan" data-vol="1">
+    <header class="blk open" data-f="0,4" data-veil=".42">
+      <p class="kicker">Carta I</p>
+      <h1>Querido Cusco</h1>
+      <p class="hint" id="hint">Desliza<span class="arrow"></span></p>
+    </header>
+
+    <div class="blk txt r" data-f="4,14" data-veil=".64"><div class="col">
+      <p class="hand reveal">Querido Cusco:</p>
+      <p class="reveal">Los que vienen de afuera te conocen por la plaza, las piedras y tu opacante maravilla. Yo te conozco por tus calles llenas de vida y colores, que subía todas las mañanas con las manos en los bolsillos y el aliento hecho humo. Por la combi que me dejaba en mi paradero si el cobrador se acordaba de gritar. Por el frío que se quedaba dentro del cuarto aunque afuera ya hubiera sol.</p>
+    </div></div>
+
+    <div class="blk txt r" data-f="14,24" data-veil=".64"><div class="col">
+      <p class="reveal">En ti yo no tenía que explicarme. Sabían de quién venía, qué comía, cómo hablaba. Las calles tenían mi nombre sin decirlo. Podía salir sin llevar nada y volver con todo: un saludo en cada esquina, una vecina que preguntaba por mi mamá, el señor de la tienda que ya sabía lo que iba a pedir.</p>
+    </div></div>
+
+    <div class="blk txt r" data-f="24,34" data-veil=".58"><div class="col">
+      <p class="reveal">Recuerdo el canto de los niños entonando el himno al Cusco por las mañanas, y el pan que llegaba tibio de Oropesa en una bolsa de tela.</p>
+    </div></div>
+
+    <div class="blk gap" style="--h:130" data-f="34,95"></div>
+  </section>
+
+  <!-- ===== El mercado: «espera un ratito» ===== -->
+  <section data-scene="mercado" data-vol=".9">
+    <div class="blk txt l" data-f="0,8" data-veil=".62"><div class="col">
+      <p class="reveal">Me acuerdo del mercado San Pedro, de mi mamá con las manos mojadas diciendo</p>
+      <p class="hand reveal">«espera un ratito».</p>
+    </div></div>
+
+    <!-- El ratito: mucho scroll para pocos fotogramas. La tarde pasa mientras esperas. -->
+    <div class="blk gap" style="--h:440" data-f="8,88" data-dusk="0,1">
+      <p class="cap reveal" style="--y:12%">Ese ratito duraba toda la tarde,</p>
+      <p class="cap reveal" style="--y:35%">y yo no me quejaba.</p>
+      <p class="cap reveal" style="--y:58%">Me sentaba en un banquito entre los costales a mirar cómo ella regateaba sin levantar la voz,</p>
+      <p class="cap reveal" style="--y:83%">y aprendí ahí que se puede ganar una discusión sin hacer ruido.</p>
+    </div>
+
+    <div class="blk txt l" data-f="88,95" data-veil=".66" data-dusk="1,0"><div class="col">
+      <p class="reveal">Me acuerdo de las fiestas del barrio, el chiriuchu en Corpus, el lunes del Señor de los Temblores, que no salía en ninguna guía y para nosotros era el año entero. La música alegre, la gente bailando y disfrutando con familia del momento, los puestos de comida alrededor de las plazas.</p>
+    </div></div>
+  </section>
+
+  <!-- ===== La abuela ===== -->
+  <section data-scene="abuela" data-vol=".4">
+    <div class="blk txt l" data-f="0,12" data-veil=".6" data-vol=".5"><div class="col">
+      <p class="reveal">De las tardes de lluvia en que el granizo sonaba en la calamina y nadie salía. Esas tardes mi abuela encendía la cocina, ponía a hervir agua y no hablaba. Yo hacía la tarea al lado del fuego. Nadie nos preguntaba nada, y era el silencio más acompañado que he tenido.</p>
+    </div></div>
+
+    <div class="blk gap" style="--h:160" data-f="12,56" data-vol=".12"></div>
+
+    <div class="blk txt l" data-f="56,66" data-veil=".62"><div class="col">
+      <p class="reveal">Mi abuela hablaba en quechua cuando quería decirnos lo importante. A mí me hablaba en castellano, para que me fuera bien. Yo entendía las dos cosas y no sabía que eso era un regalo.</p>
+    </div></div>
+
+    <div class="blk txt l" data-f="66,76" data-veil=".58"><div class="col">
+      <p class="reveal">No sabía que eso era tener historia. A veces la historia es solo que alguien te reconozca al pasar.</p>
+    </div></div>
+
+    <!-- El vapor tapa la postal -->
+    <div class="blk txt c big" data-f="76,90" data-veil=".46" data-vol=".1"><div class="col">
+      <p class="reveal">Pero te tengo que decir la otra parte, Cusco, porque si no esta carta sería una postal.</p>
+    </div></div>
+
+    <div class="blk txt c" data-f="90,95" data-veil=".74" data-vol=".06"><div class="col">
+      <p class="reveal">Que todos me conocieran también quería decir que todos sabían lo que yo iba a ser. Nadie me echó. Eso es lo que cuesta explicar. Simplemente no había puerta por donde entrar. Terminé el colegio y todo lo que quería ser quedaba lejos de donde estaba.</p>
+      <p class="reveal">La palabra es «oportunidades», pero la palabra es pequeña. Lo que había era carreras como administración, medicina, cosas más relacionadas a mis padres que no sentía que me representaban o quería llegar a ser; un trabajo que pagaba menos de lo que costaba vivir; y un «ve a probar suerte» que mi familia dijo con la boca y negó con los ojos.</p>
+    </div></div>
+
+    <div class="blk txt c" data-f="95,95" data-veil=".78" data-vol=".06"><div class="col">
+      <p class="reveal">Y entonces apareció la idea de Lima con una compañía que conocí en una cafetería vacía con una música tranquila de fondo y un café esperando en una mesa, así inició con esta persona. Con el tiempo que llevábamos hablando, las cosas empezaron a encajar de una forma que parecía una señal. Yo tenía que mudarme a Lima por mis estudios. Esa persona dijo: «yo también planeo estudiar allá». Vimos que el distrito era el mismo. Que su instituto y el mío quedaban cerca. Que podíamos vivir en un solo lugar. Yo me encargaría de buscar el espacio.</p>
+      <p class="reveal">Y esa persona, que era de Lima, me prometió algo que yo guardé como se guarda un boleto:</p>
+      <p class="hand reveal">«yo te muestro la ciudad».</p>
+    </div></div>
+  </section>
+
+  <!-- ===== La maleta ===== -->
+  <section data-scene="maleta" data-vol=".45">
+    <div class="blk txt r" data-f="0,8" data-veil=".66" data-vol=".3"><div class="col">
+      <p class="reveal">Cuando se lo conté a mi familia, su reacción fue decir que tal vez todo estaba yendo más rápido y que no sería buena idea. Mi mamá preguntó dos veces si esa persona conocía bien Lima, y las dos veces respondí que sí, con orgullo, como si eso lo resolviera todo.</p>
+    </div></div>
+
+    <div class="blk gap" style="--h:130" data-f="8,46"></div>
+
+    <div class="blk txt r" data-f="46,56" data-veil=".6"><div class="col">
+      <p class="reveal">La noche antes de irme, mi mamá puso en mi maleta lo que cabía de la casa: un frasco de ají, una manta que olía a humo de leña, pan envuelto en tela.</p>
+    </div></div>
+
+    <div class="blk gap" style="--h:90" data-f="56,84"></div>
+
+    <div class="blk txt r" data-f="84,90" data-veil=".6"><div class="col">
+      <p class="reveal">Mi abuela no dijo nada. Me tomó las manos y las calentó entre las suyas, como cuando llegaba del colegio con los dedos helados.</p>
+    </div></div>
+
+    <div class="blk txt c" data-f="90,95" data-veil=".76" data-vol=".3"><div class="col">
+      <p class="reveal">Y a ustedes, que también son Cusco: abuelos, papá, mamá, hermanos. Me preguntan si estoy bien y digo que sí. Es una respuesta corta para una cosa larga de explicar. Nunca les dije que algunas noches me sentaba sin prender la luz y repasaba sus voces en los audios del celular. Les contaba lo que salía bien, y lo demás lo dejaba para cuando tuviera algo mejor que decir. Yo creía que callar era protegerlos. Hoy sospecho que también me protegía a mí: si no lo contaba, no tenía que admitir cuánto me costaba.</p>
+    </div></div>
+
+    <div class="blk txt c" data-f="95,95" data-veil=".76" data-vol=".3"><div class="col">
+      <p class="reveal">Me perdí los cumpleaños de todos, la fiesta del barrio, los logros de mis amistades más cercanas. Llegué a verlos en pequeñas fotos y videos. Y ustedes me dicen que no me preocupe, y yo sé que eso también es una forma de decir «te extraño». Con ustedes hice lo mismo que después haría con mi acento: corregí lo que contaba para que sonara a algo que valiera. Les di la versión limpia.</p>
+    </div></div>
+  </section>
+
+  <!-- ===== El viaje ===== -->
+  <section data-scene="bus" data-vol=".9">
+    <div class="blk txt l" data-f="0,10" data-veil=".5" data-vol=".6"><div class="col">
+      <p class="reveal">Me fui con una lista corta en la cabeza.</p>
+    </div></div>
+
+    <div class="blk gap" style="--h:170" data-f="10,90"></div>
+
+    <div class="blk txt c big" data-f="90,95" data-veil=".46"><div class="col">
+      <p class="reveal">Me fui sabiendo que irse es una forma de quedarse en el recuerdo de los que no se van.</p>
+    </div></div>
+  </section>
+</main>
+
+<section class="end">
+  <p class="kicker">La carta filmada</p>
+  <div class="film">
+    <b>Querido Cusco</b>
+    <span>Aquí va el video de esta carta. Falta el archivo o el enlace para colocarlo.</span>
+  </div>
+
+  <div class="nextup">
+    <p class="kicker">Carta II</p>
+    <p class="title">Querida Lima</p>
+    <p class="soon">Todavía no está escrita en la web.</p>
+  </div>
+
+  <a class="again" href="index.html">Volver al sobre</a>
+</section>
+
+<script>
+(() => {
+  /* ----- Escenas: cada una es un clip de 96 fotogramas -----
+     cx / cy: punto del fotograma que se mantiene a la vista al recortar (0–1).
+     cxP: lo mismo en pantallas verticales, donde solo cabe una franja del 16:9.
+     view(f): encuadre que cambia con el fotograma (zoom y punto de interés). */
+  const N = 96;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+
+  const SCENES = {
+    pan:     { cx: .5,  cxP: .47, cy: .5 },
+    mercado: { cx: .5,  cxP: .72, cy: 1 },
+    // La cámara del clip se acerca y deja ver el perfil de la abuela: el encuadre baja
+    // hacia la olla a partir del fotograma 10 para que el rostro quede siempre fuera.
+    abuela:  { view: (f, portrait) => {
+                 const t = smooth((f - 10) / 18);
+                 return { z: lerp(1, 1.44, t), cx: portrait ? lerp(.44, .62, t) : lerp(.5, .6, t), cy: lerp(.5, 1, t) };
+               } },
+    maleta:  { cx: .5,  cxP: .34, cy: .55 },
+    bus:     { cx: .5,  cxP: .62, cy: .5 },
+  };
+  const ORDER = Object.keys(SCENES);
+  ORDER.forEach((name, i) => Object.assign(SCENES[name], { name, i, frames: new Array(N), loaded: 0, next: 0, cur: 0, w: 1280, h: 720 }));
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const stage = $('stage'), veil = $('veil'), dusk = $('dusk'), bar = $('bar'), hint = $('hint');
+  const main = $('carta');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ----- Carga: primero la escena en pantalla, luego la siguiente, luego la anterior ----- */
+  const src = (S, i) => `media/cusco/${S.name}/f_${String(i + 1).padStart(3, '0')}.webp`;
+  let inflight = 0, active = 0, dirty = true;
+  function loadFrame(S, i) {
+    inflight++;
+    const im = new Image();
+    im.decoding = 'async';
+    im.onload = () => { if (S.frames[i] === im) { S.loaded++; if (i === 0) { S.w = im.naturalWidth; S.h = im.naturalHeight; } dirty = true; } inflight--; pump(); };
+    im.onerror = () => { inflight--; pump(); };
+    S.frames[i] = im;
+    im.src = src(S, i);
+  }
+  function pump() {
+    const wanted = [active, active + 1, active - 1, active + 2].filter((k) => k >= 0 && k < ORDER.length);
+    for (const k of wanted) {
+      const S = SCENES[ORDER[k]];
+      while (S.next < N && inflight < 8) loadFrame(S, S.next++);
+      if (inflight >= 8) return;
+    }
+  }
+  // Las escenas lejanas sueltan sus fotogramas (quedan en la caché del navegador)
+  function release() {
+    ORDER.forEach((name, k) => {
+      const S = SCENES[name];
+      if (Math.abs(k - active) >= 3 && S.next > 1) {
+        for (let i = 1; i < N; i++) S.frames[i] = undefined;
+        S.loaded = Math.min(S.loaded, 1); S.next = 1;
+      }
+    });
+  }
+  ORDER.forEach((name) => { const S = SCENES[name]; loadFrame(S, 0); S.next = 1; });   // un fotograma de cada escena, ya
+
+  const ready = (im) => im && im.complete && im.naturalWidth > 0;
+  function nearest(S, i) { while (i > 0 && !ready(S.frames[i])) i--; return ready(S.frames[i]) ? S.frames[i] : null; }
+
+  /* ----- Lienzo ----- */
+  let cw = 0, ch = 0;
+  function size() {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const k = Math.min(1, 1920 / (stage.clientWidth * dpr));
+    cw = Math.round(stage.clientWidth * dpr * k); ch = Math.round(stage.clientHeight * dpr * k);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; dirty = true; }
+  }
+  function rect(S, f) {
+    const portrait = cw < ch;
+    const v = S.view ? S.view(f, portrait) : { z: 1, cx: portrait ? S.cxP : S.cx, cy: S.cy };
+    const s = Math.max(cw / S.w, ch / S.h) * v.z;
+    const w = cw / s, h = ch / s;
+    return [clamp(v.cx * S.w - w / 2, 0, S.w - w), clamp(v.cy * S.h - h / 2, 0, S.h - h), w, h];
+  }
+  function drawScene(S, f, alpha) {
+    f = clamp(f, 0, N - 1);
+    const i = Math.floor(f), fr = f - i;
+    const a = nearest(S, i); if (!a) return;
+    const r = rect(S, f);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(a, r[0], r[1], r[2], r[3], 0, 0, cw, ch);
+    // entre dos fotogramas se mezclan: el clip va a 12 por segundo y así no salta
+    const b = S.frames[i + 1];
+    if (alpha === 1 && fr > .03 && ready(b) && a === S.frames[i]) {
+      ctx.globalAlpha = fr;
+      ctx.drawImage(b, r[0], r[1], r[2], r[3], 0, 0, cw, ch);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ----- Bloques: qué tramo del clip le toca a cada trozo de carta ----- */
+  let blocks = [];
+  function measure() {
+    const y0 = scrollY;
+    blocks = [...main.querySelectorAll('.blk')].map((el) => {
+      const r = el.getBoundingClientRect();
+      const f = (el.dataset.f || '0,0').split(',').map(Number);
+      const d = (el.dataset.dusk || '0,0').split(',').map(Number);
+      return {
+        top: r.top + y0, bottom: r.bottom + y0,
+        scene: SCENES[el.closest('[data-scene]').dataset.scene],
+        fa: f[0], fb: f[1], da: d[0], db: d[1],
+        veil: el.dataset.veil ? Number(el.dataset.veil) : 0,
+        vol: Number(el.dataset.vol ?? el.closest('[data-scene]').dataset.vol ?? 1),
+      };
+    });
+    size(); dirty = true;
+  }
+
+  /* ----- Sonido: un huayno original en bucle, con el volumen atado a la carta -----
+     Los navegadores no dejan sonar nada hasta que la persona toca o hace clic. Si llega desde
+     el sobre suele arrancar solo; si no, el botón «Activar sonido» queda latiendo. */
+  const sound = (() => {
+    const btn = $('sound'), text = btn.querySelector('span');
+    const KEY = 'cartas-sonido', MASTER = .6;
+    let ctx = null, gain = null, buffer = null, source = null, loading = null;
+    let wanted = true, level = .9, applied = -1;
+    try { wanted = sessionStorage.getItem(KEY) !== 'off'; } catch (e) {}
+
+    const audible = () => !!(wanted && ctx && ctx.state === 'running');
+    function label() {
+      const on = audible();
+      btn.setAttribute('aria-pressed', String(on));
+      btn.dataset.state = on ? 'on' : (wanted ? 'waiting' : 'off');
+      text.textContent = on ? 'Silenciar' : 'Activar sonido';
+    }
+    function apply(force) {
+      if (!gain) return;
+      const target = wanted ? level * MASTER : 0;
+      if (!force && Math.abs(target - applied) < .01) return;
+      applied = target;
+      gain.gain.setTargetAtTime(target, ctx.currentTime, .7);    // cambia despacio, nunca de golpe
+    }
+    function start() {
+      if (source || !buffer) return;
+      source = ctx.createBufferSource();
+      source.buffer = buffer; source.loop = true;
+      source.connect(gain); source.start();
+      apply(true);
+    }
+    async function boot() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { btn.hidden = true; return; }
+      if (!ctx) {
+        ctx = new AC();
+        gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination);
+        ctx.onstatechange = label;
+      }
+      if (!loading) {
+        loading = fetch('media/audio/querido-cusco.mp3')
+          .then((r) => r.arrayBuffer())
+          .then((data) => new Promise((ok, fail) => ctx.decodeAudioData(data, ok, fail)))
+          .then((buf) => { buffer = buf; start(); })
+          .catch(() => { loading = null; });
+      }
+      if (wanted && ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+      label();
+    }
+    function toggle() {
+      wanted = !audible();
+      try { sessionStorage.setItem(KEY, wanted ? 'on' : 'off'); } catch (e) {}
+      if (wanted) boot().then(() => apply(true)); else apply(true);
+      label();
+    }
+    btn.addEventListener('click', toggle);
+    // el primer toque en cualquier parte de la página también lo despierta
+    const unlock = (e) => {
+      if (btn.contains(e.target)) return;
+      if (wanted && ctx && ctx.state === 'suspended') ctx.resume().then(() => { apply(true); label(); }).catch(() => {});
+    };
+    ['pointerdown', 'keydown', 'touchend'].forEach((ev) => addEventListener(ev, unlock, { passive: true }));
+    document.addEventListener('visibilitychange', () => {
+      if (!ctx) return;
+      if (document.hidden) ctx.suspend(); else if (wanted) ctx.resume().catch(() => {});
+    });
+    label();
+    if (wanted) boot();
+    return {
+      set(v) { level = v; apply(false); },
+      info: () => ({ estado: ctx ? ctx.state : 'sin iniciar', quiere: wanted, nivel: +level.toFixed(2), ganancia: gain ? +gain.gain.value.toFixed(3) : 0, segundos: buffer ? +buffer.duration.toFixed(1) : 0 }),
+    };
+  })();
+
+  const state = { scene: '', frame: 0, veil: 0, mix: 0, sound: sound.info };
+  let lastKey = '';
+  function tick() {
+    if (!blocks.length) { requestAnimationFrame(tick); return; }
+    const vh = innerHeight, c = scrollY + vh * .5;
+    let i = 0;
+    while (i < blocks.length - 1 && c >= blocks[i].bottom) i++;
+    const b = blocks[i], prev = blocks[i - 1], next = blocks[i + 1];
+    const t = clamp((c - b.top) / (b.bottom - b.top));
+    const S = b.scene;
+
+    if (S.i !== active) { active = S.i; release(); pump(); }
+
+    // fotograma de la escena activa, con un poco de inercia
+    const target = lerp(b.fa, b.fb, t);
+    S.cur += (target - S.cur) * (reduced ? 1 : .16);
+    if (Math.abs(target - S.cur) < .02) S.cur = target;
+
+    // fundido con la escena vecina alrededor del límite entre las dos
+    const X = vh * .42;
+    let other = null, otherF = 0, mix = 0;
+    if (next && next.scene !== S && b.bottom - c < X) { other = next.scene; otherF = next.fa; mix = smooth(1 - (b.bottom - c) / X) * .5; }
+    else if (prev && prev.scene !== S && c - b.top < X) { other = prev.scene; otherF = prev.fb; mix = smooth(1 - (c - b.top) / X) * .5; }
+    if (other) other.cur = otherF;
+
+    // velo: oscurece para leer, se levanta en los momentos sin voz
+    const E = Math.min(vh * .32, (b.bottom - b.top) / 2);
+    // valor de un bloque, suavizado hacia el del vecino cerca de cada borde
+    const eased = (key) => {
+      const mid = b[key];
+      if (c - b.top < E) return lerp(prev ? (prev[key] + mid) / 2 : mid, mid, smooth((c - b.top) / E));
+      if (b.bottom - c < E) return lerp(next ? (next[key] + mid) / 2 : mid, mid, smooth((b.bottom - c) / E));
+      return mid;
+    };
+    const v = eased('veil');
+    // música: sigue a la carta y queda de fondo, baja, cuando la carta termina
+    sound.set(lerp(eased('vol'), .3, next ? 0 : clamp((c - b.bottom) / vh)));
+    const dk = lerp(b.da, b.db, t);
+    veil.style.opacity = (v + dk * .1).toFixed(3);
+    dusk.style.opacity = (dk * .72).toFixed(3);
+
+    const total = document.documentElement.scrollHeight - vh;
+    bar.style.transform = `scaleX(${clamp(scrollY / total).toFixed(4)})`;
+    hint.classList.toggle('off', scrollY > 30);
+
+    const key = [S.name, S.cur.toFixed(2), other ? other.name : '', mix.toFixed(3), cw, ch].join('|');
+    if (dirty || key !== lastKey) {
+      // la escena de abajo siempre opaca; la otra entra encima con su mezcla
+      if (other && mix > 0) { drawScene(S, S.cur, 1); drawScene(other, otherF, mix); }
+      else drawScene(S, S.cur, 1);
+      lastKey = key; dirty = false;
+    }
+    state.scene = S.name; state.frame = S.cur; state.veil = v; state.mix = mix;
+    requestAnimationFrame(tick);
+  }
+
+  /* ----- Las frases aparecen al entrar ----- */
+  document.querySelectorAll('.reveal').forEach((p) => {
+    const parts = p.textContent.match(/[^.?!»]+[.?!»,:;]*\s*/g) || [p.textContent];
+    p.textContent = '';
+    parts.forEach((txt, k) => {
+      const s = document.createElement('span');
+      s.className = 's'; s.textContent = txt; s.style.transitionDelay = (k * .34) + 's';
+      p.appendChild(s);
+    });
+  });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -20% 0px' });
+  document.querySelectorAll('.reveal').forEach((p) => io.observe(p));
+
+  history.scrollRestoration = 'manual'; scrollTo(0, 0);
+  measure(); pump();
+  addEventListener('resize', measure);
+  addEventListener('load', measure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  new ResizeObserver(measure).observe(main);
+  requestAnimationFrame(tick);
+
+  window.__cusco = state;   // para revisar en qué escena y fotograma está
+})();
+</script>
+</body>
+</html>
