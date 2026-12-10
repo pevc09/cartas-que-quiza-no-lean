@@ -34,7 +34,7 @@
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .stage .clip { position: absolute; left: 0; top: 0; width: 4px; height: 4px; opacity: .01; pointer-events: none; }
   .grade { position: absolute; inset: 0; background: #1c130c; mix-blend-mode: multiply; opacity: var(--dim); transition: opacity 1.4s ease; }
-  .warm { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .3;
+  .warm { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: 0; display: none;   /* lo reemplaza el etalonaje del lienzo (gradeRoom) */
     background: radial-gradient(100% 90% at 50% 52%, #fff0d2 0%, #d8ab78 62%, #7a5334 100%); }
   .vignette { position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(125% 105% at 50% 46%, transparent 46%, rgba(6,4,3,.62) 100%); }
@@ -78,13 +78,13 @@
   #door small { display: block; margin-top: 1.1em; font-size: 13px; opacity: .62; font-style: italic; }
 
   /* ---------- Voz escrita (prólogo y cierre) ---------- */
-  #subs { pointer-events: none; }
+  #subs { pointer-events: none; --lh: clamp(76px, 14vh, 130px); }   /* --lh: alto reservado al texto; lo ajusta narrate() a la frase más larga */
   #subs::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
     background: linear-gradient(to top, rgba(6,4,3,.88), rgba(6,4,3,.52) 42%, transparent); }
-  #subs .who { position: absolute; left: 0; right: 0; bottom: calc(clamp(74px, 12vh, 120px) + clamp(76px, 14vh, 130px) + 10px); text-align: center;
+  #subs .who { position: absolute; left: 0; right: 0; bottom: calc(clamp(74px, 12vh, 120px) + var(--lh) + 14px); text-align: center;
     font-size: 11px; letter-spacing: .32em; text-transform: uppercase; opacity: .6; }
   #line { position: absolute; left: 50%; bottom: clamp(74px, 12vh, 120px); transform: translateX(-50%);
-    width: min(860px, 88vw); min-height: clamp(76px, 14vh, 130px); display: grid; place-items: center; text-align: center;
+    width: min(860px, 88vw); min-height: var(--lh); display: grid; place-items: center; text-align: center;
     font-family: "Cormorant Garamond", serif; font-style: italic; font-size: clamp(22px, 3vw, 36px); line-height: 1.24;
     text-wrap: balance; text-shadow: 0 2px 18px rgba(0,0,0,.9); transition: opacity .45s ease, transform .45s ease; }
   #line.out { opacity: 0; transform: translateX(-50%) translateY(8px); }
@@ -116,10 +116,19 @@
     box-shadow: 0 10px 30px rgba(0,0,0,.35); }
   .film iframe, .film video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
   .rend .film { width: min(760px, 88vw); }
+  /* Pantalla completa propia: llena toda la ventana aunque el navegador no conceda la pantalla completa real. */
+  .film.full { position: fixed; inset: 0; z-index: 90; width: 100vw !important; height: 100vh; height: 100dvh; aspect-ratio: auto; border-radius: 0; background: #000; box-shadow: none !important; }
+  .film.full video { object-fit: contain; }
+  body.cine .top, body.cine #proto, body.cine .hubBtns { visibility: hidden; }
+  .filmFull { position: absolute; z-index: 2; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(10,7,5,.6); border: 1px solid rgba(244,227,189,.45); color: var(--lamp); opacity: .82; transition: opacity .3s, background .3s; }
+  .filmFull:hover { opacity: 1; background: rgba(10,7,5,.85); }
+  .filmFull svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .filmFull .x { display: none; } .film.full .filmFull .x { display: block; } .film.full .filmFull .o { display: none; }
 
   /* ---------- La lectura: la carta corre sobre su película; no se sale hasta el final ---------- */
   .dusk { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: multiply; background: linear-gradient(to top, #f2a04c, #c4622a); }
-  .grain { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: overlay; transition: opacity 1.2s ease;
+  .grain { position: absolute; inset: 0; pointer-events: none; opacity: .13; mix-blend-mode: overlay; transition: opacity 1.2s ease;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
   .warm { transition: opacity 1.2s ease; }
   body[data-state="lectura"] .warm { opacity: 0; }
@@ -163,7 +172,7 @@
   .rend .btn { margin-top: .6em; }
   /* ---------- La carta abierta: su video y el botón para leerla ---------- */
   #hub { display: flex; align-items: center; justify-content: center; padding: clamp(64px, 9vh, 96px) 18px max(34px, env(safe-area-inset-bottom)); overflow-y: auto; text-align: center; color: var(--lamp); }
-  .hubIn { width: min(720px, 100%); margin: auto; }
+  .hubIn { width: min(980px, 100%, max(300px, calc((100vh - 290px) * 1.7778))); margin: auto; }   /* el video, lo más grande que quepa */
   #hub h2 { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 400; font-size: clamp(38px, 6.4vw, 72px); line-height: 1; margin: 12px 0 clamp(16px, 3vh, 28px); text-shadow: 0 2px 26px rgba(0,0,0,.85); }
   #hub .film { width: 100%; box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(244,227,189,.16); }
   #hub .soon { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
@@ -285,9 +294,10 @@
     <ul>
       <li>El cuarto es el real: los recorridos de cámara salen de las fotos que enviaron.</li>
       <li>La puerta y los sobres sobre el escritorio son imágenes generadas; se pueden cambiar por fotos reales.</li>
-      <li>Faltan los audios del prólogo y del cierre: por ahora el texto del guion avanza solo.</li>
-      <li>Falta el video de cada carta: hay un hueco donde irá.</li>
-      <li>Al tocar un sobre se abre directo la carta escrita; el fondo avanza con el scroll y se sale al terminarla.</li>
+      <li>El prólogo lleva su voz: cada frase escrita entra cuando se dice. El cierre no lleva voz: solo el texto y música.</li>
+      <li>Al tocar un sobre, la carta se abre y empieza su video (la parte del cortometraje de esa carta), con su sonido.</li>
+      <li>El cuarto suena: la puerta, el papel de los sobres, la cámara al moverse, los botones y el ambiente de la noche.</li>
+      <li>«Leer la carta» abre la carta escrita; el fondo son planos del cortometraje, que avanzan con el scroll, y se sale al terminarla.</li>
     </ul>
     <div class="go">
       <button type="button" data-go="puerta">Puerta</button>
@@ -302,176 +312,204 @@
 (() => {
   /* ============ Lo que se reemplaza cuando lleguen los archivos ============ */
   const CONFIG = {
-    prologo: { audio: 'media/audio/prologo.mp3', dur: 60 },   // dur: segundos de respaldo si aún no hay audio
-    cierre:  { audio: 'media/audio/cierre.mp3',  dur: 70 },
+    // cues: segundo del audio en que entra cada línea escrita del prólogo (la voz la dice en ese momento).
+    // dur: segundos de respaldo si el audio no carga; entonces el texto avanza solo.
+    prologo: { audio: 'media/audio/prologo.mp3', dur: 84, cues: [2.74, 7.26, 15.96, 21.62, 28.74, 31.68, 38.8, 46.02, 49.64, 57.9, 63.42, 70.32, 72.96, 74.9] },
+    // El cierre no lleva voz: solo el texto, que avanza solo durante «dur» segundos, con música de fondo.
+    cierre:  { audio: '', dur: 108, musica: '../umbral/media/audio/querido-cusco.mp3', vol: .5 },
+    // Sonidos del cuarto (media/audio/fx/<nombre>.mp3) y el volumen de cada uno, de 0 a 1. Con 0 ese sonido no suena.
+    sonidos: { toque: .5, roce: .4, puerta: .8, camara: .55, solapa: .7, desliza: .65, despliega: .7, pliega: .7, posa: .6, entra: .75, pagina: .6, ambiente: .5 },
     cartas: {
       cusco: {
-        n: 'Carta I', titulo: 'Querido Cusco', video: '',
+        n: 'Carta I', titulo: 'Querido Cusco', video: 'media/video/cusco.mp4', poster: 'media/video/cusco.jpg',
       },
       lima: {
-        n: 'Carta II', titulo: 'Querida Lima', video: '',
+        n: 'Carta II', titulo: 'Querida Lima', video: 'media/video/lima.mp4', poster: 'media/video/lima.jpg',
       },
     },
   };
   const qs = new URLSearchParams(location.search);
   if (+qs.get('dur') > 0) CONFIG.prologo.dur = CONFIG.cierre.dur = +qs.get('dur');   // ?dur=12 para revisar rápido
 
+  // El prólogo escrito es lo que dice la voz, frase por frase (cada una entra en su «cue» de CONFIG.prologo).
   const PROLOGO = [
     'Dicen que para contar una historia hay que tener una.',
     'Yo llegué aquí con una maleta y la certeza de que lo mío no era nada que valiera la pena decir.',
-    'Cuando alguien me preguntaba «¿y tú qué cuentas?», yo contaba lo de otros, o me quedaba en silencio.',
-    'Hoy voy a intentar otra cosa. Voy a escribir cartas.',
-    'Porque a una cámara le explico, y a una carta le hablo.',
-    'Son cartas que no sé si alguien las va a leer. Una ciudad no lee. Mi abuela no lee castellano.',
-    'Y la persona a la que va una de ellas ya no existe: soy yo, antes de irme.',
-    'Pero si al final de estas cartas hay algo que se parezca a una historia, quiero responder una pregunta que no me deja en paz.',
+    'Cuando alguien me preguntaba «¿y tú qué cuentas?»,',
+    'yo contaba lo de otros, o me quedaba en silencio.',
+    'Hoy voy a intentar otra cosa.',
+    'Voy a escribir cartas, porque a una cámara le explico y a una carta le hablo.',
+    'Son cartas que no sé si alguien las va a leer. Una ciudad no lo hace.',
+    'Mi abuela ya no está conmigo.',
+    'Y la persona a la que va una de ellas ya no existe: mi yo antes de irme.',
+    'Pero si al final de esas cartas hay algo que se parezca a una historia,',
+    'quiero responder a una pregunta que no me ha dejado en paz por bastante tiempo.',
+    'Y quiero saber si me equivoqué.',
     '¿Valió la pena irme?',
-    'Estas cartas son mi forma de intentar responderla.',
+    'Supongo que esas cartas son una forma de intentar responderlo.',
   ];
+  // El cierre: el mismo texto del guion, en frases cortas para que en el celular no pase de tres líneas.
   const CIERRE = [
     'Querido yo de antes de irme: te tengo que contar algo.',
-    'Pensé que no tenía nada que contar. No hubo tragedia, no hubo hazaña. Hubo años de mudarme por dentro.',
-    'Pensaba que una historia necesitaba tragedia o hazaña. Pero una historia es alguien que pierde algo y sigue.',
-    'Yo perdí el acento, el nombre de la abuela en voz alta, cumpleaños que vi en fotos, a esa persona, la versión de mí que pensaba llegar a ser alguien aquí.',
+    'Pensé que no tenía nada que contar.',
+    'No hubo tragedia, no hubo hazaña. Hubo años de mudarme por dentro.',
+    'Pensaba que una historia necesitaba tragedia o hazaña.',
+    'Pero una historia es alguien que pierde algo y sigue.',
+    'Yo perdí el acento, el nombre de la abuela en voz alta, cumpleaños que vi en fotos,',
+    'a esa persona, la versión de mí que pensaba llegar a ser alguien aquí.',
     'Y solo seguí.',
-    'Nadie me quitó la historia. Me enseñaron a creer que no valía la pena tanto esfuerzo, y yo lo creí tan bien que lo repetí solo.',
-    'No te digo que no te vayas. Te digo que no te creas el cuento de que lo tuyo no vale.',
-    'Cusco: la primera vez que me fui, sentí que te pedía permiso. Ya no te escribo para pedirlo. Te escribo para decirte que sigo aquí, aunque esté lejos.',
-    'Lima: llegué esperando que alguien me enseñara tu casa. Tardé en entender que la tenía que recorrer yo.',
+    'Nadie me quitó la historia.',
+    'Me enseñaron a creer que no valía la pena tanto esfuerzo, y yo lo creí tan bien que lo repetí solo.',
+    'No te digo que no te vayas.',
+    'Te digo que no te creas el cuento de que lo tuyo no vale.',
+    'Cusco: la primera vez que me fui, sentí que te pedía permiso.',
+    'Ya no te escribo para pedirlo. Te escribo para decirte que sigo aquí, aunque esté lejos.',
+    'Lima: llegué esperando que alguien me enseñara tu casa.',
+    'Tardé en entender que la tenía que recorrer yo.',
     'No te perdono todo, pero tampoco puedo decir que no me diste nada.',
     'Sé que cargo dos lugares como quien carga dos idiomas.',
-    'Llegué a Lima pensando que no tenía nada que contar. Y resulta que estas cartas eran la historia.',
+    'Llegué a Lima pensando que no tenía nada que contar.',
+    'Y resulta que estas cartas eran la historia.',
   ];
 
   /* ============ Las cartas para leer (guion actual) ============
-     Cada parte es una escena: un clip de 96 fotogramas que avanza con el scroll. Cada bloque dice qué tramo recorre
+     Cada parte es una escena: 96 fotogramas tomados del cortometraje (sin la franja de subtítulos) que avanzan con el scroll. Cada bloque dice qué tramo recorre
      mientras cruza el centro de la pantalla (f: desde, hasta), cuánto se oscurece la imagen para leer (veil) y cuánto
      suena la música ahí (vol; si no lo dice, hereda el de la parte).
      t: 'l' | 'r' | 'c' columna de texto · 'big' frase grande · 'gap' solo imagen (h: alto en % de pantalla; caps: frases
      sueltas a cierta altura) · 'open' título · 'end' final con el botón de cerrar. Un párrafo que empieza con «~» va a mano.
-     En escenas: cx / cy = punto del fotograma que se conserva al recortar; cxP = lo mismo en pantallas verticales. */
+     En escenas: px = dónde está lo importante de cada plano, [desde el fotograma, x] o [desde, x, hasta, x final] si el
+     encuadre se desplaza. Cuanto más angosta la pantalla, más se acerca el recorte a ese punto. */
   const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
   const LECTURA = {
     cusco: {
-      dir: '../umbral/media/cusco', musica: '../umbral/media/audio/querido-cusco.mp3',
+      dir: 'media/cartas/cusco', musica: '../umbral/media/audio/querido-cusco.mp3',
       escenas: {
-        pan:     { cx: .5, cxP: .47, cy: .5 },
-        mercado: { cx: .5, cxP: .72, cy: 1 },
-        // la cámara se acerca y dejaría ver el perfil de la abuela: el encuadre baja hacia la olla para que el rostro quede fuera
-        abuela:  { view: (f, portrait) => { const t = sm((f - 10) / 18); return { z: 1 + .44 * t, cx: portrait ? .44 + .18 * t : .5 + .1 * t, cy: .5 + .5 * t }; } },
-        maleta:  { cx: .5, cxP: .34, cy: .55 },
-        bus:     { cx: .5, cxP: .62, cy: .5 },
+        calles:    { px: [[0, .5], [14, .45], [18, .5], [27, .6], [32, .4], [48, .45], [50, .5], [60, .42]] },
+        mercado:   { px: [[0, .55], [12, .5], [80, .45], [86, .72], [90, .5]] },
+        abuela:    { px: [[0, .5], [34, .47], [46, .55], [62, .4], [72, .5], [86, .4], [88, .5]] },
+        partida:   { px: [[0, .5], [4, .45], [8, .4], [36, .3], [46, .47], [68, .75], [74, .5], [82, .55], [88, .3]] },
+        pregunta:  { px: [[0, .45], [12, .58], [48, .5]] },
+        regreso:   { px: [[0, .5], [48, .45], [76, .5]] },
+        respuesta: { px: [[0, .47], [16, .55], [40, .4], [54, .58], [80, .58]] },
       },
       partes: [
-        ['pan', 1, [
-          { t: 'open', f: [0, 4], veil: .42 },
-          { t: 'r', f: [4, 14], veil: .64, p: ['~Querido Cusco:', 'Los que vienen de afuera te conocen por la plaza, las piedras y tu opacante maravilla. Yo te conozco por tus calles llenas de vida y colores, por las que subía todas las mañanas con las manos en los bolsillos y el aliento hecho humo. Por las combis que me dejaban en mi paradero si el cobrador se acordaba de gritar. Por el frío que se quedaba dentro del cuarto aunque afuera ya hubiera sol.'] },
-          { t: 'r', f: [14, 24], veil: .64, p: ['En ti yo no tenía que explicarme. Sabían de quién era hijo, qué comía, cómo hablaba. Las calles tenían mi nombre sin decirlo.'] },
-          { t: 'r', f: [24, 34], veil: .58, p: ['Recuerdo el canto de los niños entonando tu himno por las mañanas, y el pan tibio de Oropesa en una bolsa de tela.'] },
-          { t: 'gap', h: 130, f: [34, 95] },
+        ['calles', 1, [
+          { t: 'open', f: [0, 8], veil: .42 },
+          { t: 'r', f: [8, 36], veil: .64, p: ['~Querido Cusco:', 'Los que vienen de afuera te conocen por la plaza, las piedras y tu opacante maravilla. Yo te conozco por tus calles llenas de vida y colores, por las que subía todas las mañanas con las manos en los bolsillos y el aliento hecho humo. Por las combis que me dejaban en mi paradero si el cobrador se acordaba de gritar. Por el frío que se quedaba dentro del cuarto aunque afuera ya hubiera sol.'] },
+          { t: 'r', f: [36, 48], veil: .64, p: ['En ti yo no tenía que explicarme. Sabían de quién era hijo, qué comía, cómo hablaba. Las calles tenían mi nombre sin decirlo.'] },
+          { t: 'r', f: [48, 60], veil: .58, p: ['Recuerdo el canto de los niños entonando tu himno por las mañanas, y el pan tibio de Oropesa en una bolsa de tela.'] },
+          { t: 'gap', h: 130, f: [60, 95] },
         ]],
         ['mercado', .9, [
-          { t: 'l', f: [0, 8], veil: .62, p: ['Y el mercado San Pedro, con mi mamá de manos mojadas diciendo', '~«espera un ratito».'] },
+          { t: 'l', f: [0, 12], veil: .62, p: ['Y el mercado San Pedro, con mi mamá de manos mojadas diciendo', '~«espera un ratito».'] },
           // el ratito: mucho scroll para pocos fotogramas. La tarde pasa mientras esperas.
-          { t: 'gap', h: 300, f: [8, 88], dusk: [0, 1], caps: [[22, 'Ese ratito duraba toda la tarde,'], [62, 'y yo no me quejaba.']] },
-          { t: 'l', f: [88, 95], veil: .66, dusk: [1, 0], p: ['Me acuerdo de las fiestas del barrio, el chiriuchu en Corpus, el lunes del Señor de los Temblores, que no salían en ninguna guía y para nosotros eran el año entero.'] },
+          { t: 'gap', h: 300, f: [12, 80], dusk: [0, 1], caps: [[22, 'Ese ratito duraba toda la tarde,'], [62, 'y yo no me quejaba.']] },
+          { t: 'l', f: [80, 95], veil: .66, dusk: [1, 0], p: ['Me acuerdo de las fiestas del barrio, el chiriuchu en Corpus, el lunes del Señor de los Temblores, que no salían en ninguna guía y para nosotros eran el año entero.'] },
         ]],
         ['abuela', .4, [
-          { t: 'l', f: [0, 12], veil: .6, vol: .5, p: ['Y de las tardes en que el granizo sonaba en los tejados de las casas.'] },
-          { t: 'gap', h: 150, f: [12, 56], vol: .12 },
-          { t: 'l', f: [56, 66], veil: .62, p: ['Mi abuela hablaba en quechua cuando quería decirnos lo importante. A mí me hablaba en castellano, para que me fuera bien. Yo entendía las dos cosas y no sabía que eso era un regalo.'] },
-          { t: 'l', f: [66, 76], veil: .58, p: ['No sabía que eso era tener historia.'] },
-          { t: 'big', f: [76, 90], veil: .46, vol: .1, p: ['Pero te tengo que decir la otra parte, Cusco, porque si no esta carta sería una postal.'] },
-          { t: 'c', f: [90, 95], veil: .74, vol: .06, p: ['Que todos me conocieran también quería decir que todos sabían lo que yo iba a ser. Nadie me echó. Simplemente no había puerta por donde entrar. Tú me diste todo, Cusco, menos espacio para ser otra cosa.', 'La palabra es «oportunidades», pero la palabra es pequeña. Lo que había eran carreras como administración, medicina, cosas más relacionadas a mis padres, que no sentía que me representaban; un trabajo que pagaba menos de lo que costaba vivir; y un «ve a probar suerte» que mi familia dijo con la boca y negó con los ojos.'] },
-          { t: 'c', f: [95, 95], veil: .76, vol: .06, p: ['Y lo más difícil de decir es que ni siquiera sabía del todo qué quería. Sabía lo que no quería: la vida que me tenían servida. Quería un lugar donde nadie supiera de antemano lo que yo iba a ser, y donde equivocarme no fuera noticia de barrio.'] },
-          { t: 'c', f: [95, 95], veil: .78, vol: .08, p: ['Entonces apareció la idea de Lima, con una compañía que conocí en una cafetería vacía, con música tranquila de fondo y un café esperando en una mesa. Yo tenía que mudarme por mis estudios y recuerdo que esa persona dijo: «yo también planeo estudiar allá». Su instituto y el mío quedaban cerca. Yo buscaría el espacio.', 'Y esa persona, que era de Lima, me prometió algo que guardé como se guarda un boleto:', '~«yo te muestro la ciudad»,', 'me decía con una sonrisa.'] },
+          { t: 'l', f: [0, 10], veil: .6, vol: .5, p: ['Y de las tardes en que el granizo sonaba en los tejados de las casas.'] },
+          { t: 'gap', h: 150, f: [10, 34], vol: .12 },
+          { t: 'l', f: [34, 46], veil: .62, p: ['Mi abuela hablaba en quechua cuando quería decirnos lo importante. A mí me hablaba en castellano, para que me fuera bien. Yo entendía las dos cosas y no sabía que eso era un regalo.'] },
+          { t: 'l', f: [46, 54], veil: .58, p: ['No sabía que eso era tener historia.'] },
+          { t: 'big', f: [54, 62], veil: .46, vol: .1, p: ['Pero te tengo que decir la otra parte, Cusco, porque si no esta carta sería una postal.'] },
+          { t: 'c', f: [62, 72], veil: .74, vol: .06, p: ['Que todos me conocieran también quería decir que todos sabían lo que yo iba a ser. Nadie me echó. Simplemente no había puerta por donde entrar. Tú me diste todo, Cusco, menos espacio para ser otra cosa.', 'La palabra es «oportunidades», pero la palabra es pequeña. Lo que había eran carreras como administración, medicina, cosas más relacionadas a mis padres, que no sentía que me representaban; un trabajo que pagaba menos de lo que costaba vivir; y un «ve a probar suerte» que mi familia dijo con la boca y negó con los ojos.'] },
+          { t: 'c', f: [72, 84], veil: .76, vol: .06, p: ['Y lo más difícil de decir es que ni siquiera sabía del todo qué quería. Sabía lo que no quería: la vida que me tenían servida. Quería un lugar donde nadie supiera de antemano lo que yo iba a ser, y donde equivocarme no fuera noticia de barrio.'] },
+          { t: 'c', f: [84, 95], veil: .78, vol: .08, p: ['Entonces apareció la idea de Lima, con una compañía que conocí en una cafetería vacía, con música tranquila de fondo y un café esperando en una mesa. Yo tenía que mudarme por mis estudios y recuerdo que esa persona dijo: «yo también planeo estudiar allá». Su instituto y el mío quedaban cerca. Yo buscaría el espacio.', 'Y esa persona, que era de Lima, me prometió algo que guardé como se guarda un boleto:', '~«yo te muestro la ciudad»,', 'me decía con una sonrisa.'] },
         ]],
-        ['maleta', .45, [
+        ['partida', .45, [
           { t: 'r', f: [0, 8], veil: .66, vol: .3, p: ['Mi familia dijo que tal vez todo iba demasiado rápido. Mi mamá preguntó dos veces si esa persona conocía bien Lima, y las dos veces respondí que sí, con orgullo.'] },
-          { t: 'gap', h: 130, f: [8, 46] },
-          { t: 'r', f: [46, 56], veil: .6, p: ['La noche antes de irme, mi mamá puso en mi maleta lo que cabía de la casa: una manta que olía a humo de leña, que mi padre apreciaba bastante, es lo que más recuerdo.'] },
-          { t: 'gap', h: 90, f: [56, 84] },
-          { t: 'r', f: [84, 90], veil: .6, p: ['Mi abuela no dijo nada. Me calentó las manos entre las suyas.'] },
-          { t: 'c', f: [90, 95], veil: .76, vol: .3, p: ['Y a ustedes, mi familia, que también son Cusco: me preguntan si estoy bien y digo que sí. Es una respuesta corta para una cosa larga de explicar. Nunca les dije que algunas noches repasaba sus voces en los audios del celular, sin prender la luz. Les di la versión limpia, igual que después haría con mi acento. Yo creía que callar era protegerlos. Hoy sospecho que también me protegía a mí.'] },
-          { t: 'c', f: [95, 95], veil: .76, vol: .3, p: ['Y esperaba bastante, aunque me costaba decirlo en voz alta: una ciudad grande como una promesa, un instituto donde nadie supiera de quién era hijo, un trabajo que no fuera el de mis padres, calles que no me conocieran para poder ser otra persona. Esperaba, sobre todo, ser en un año quien en Cusco no tenía dónde ser.'] },
+          { t: 'gap', h: 130, f: [8, 36] },
+          { t: 'r', f: [36, 46], veil: .6, p: ['La noche antes de irme, mi mamá puso en mi maleta lo que cabía de la casa: una manta que olía a humo de leña, que mi padre apreciaba bastante, es lo que más recuerdo.'] },
+          { t: 'gap', h: 90, f: [46, 60] },
+          { t: 'r', f: [60, 68], veil: .6, p: ['Mi abuela no dijo nada. Me calentó las manos entre las suyas.'] },
+          { t: 'c', f: [68, 82], veil: .76, vol: .3, p: ['Y a ustedes, mi familia, que también son Cusco: me preguntan si estoy bien y digo que sí. Es una respuesta corta para una cosa larga de explicar. Nunca les dije que algunas noches repasaba sus voces en los audios del celular, sin prender la luz. Les di la versión limpia, igual que después haría con mi acento. Yo creía que callar era protegerlos. Hoy sospecho que también me protegía a mí.'] },
+          { t: 'c', f: [82, 95], veil: .76, vol: .3, p: ['Y esperaba bastante, aunque me costaba decirlo en voz alta: una ciudad grande como una promesa, un instituto donde nadie supiera de quién era hijo, un trabajo que no fuera el de mis padres, calles que no me conocieran para poder ser otra persona. Esperaba, sobre todo, ser en un año quien en Cusco no tenía dónde ser.'] },
         ]],
-        ['bus', .9, [
-          { t: 'big', f: [0, 10], veil: .5, vol: .6, p: ['Cusco, me fui sabiendo que irse es una forma de quedarse en el recuerdo de los que no se van.'] },
-          { t: 'gap', h: 170, f: [10, 78] },
-          { t: 'l', f: [78, 90], veil: .62, vol: .5, p: ['Necesito que me digas una cosa: si me dejaste ir porque creíste en mí, o porque ya sabías que no había lugar para lo que yo quería. Te dejo esta pregunta, porque todavía no sé contestarla.'] },
-          { t: 'big', f: [90, 95], veil: .5, vol: .35, p: ['¿Valió la pena dejarte?'] },
+        ['pregunta', .9, [
+          { t: 'big', f: [0, 12], veil: .5, vol: .6, p: ['Cusco, me fui sabiendo que irse es una forma de quedarse en el recuerdo de los que no se van.'] },
+          { t: 'gap', h: 170, f: [12, 48] },
+          { t: 'l', f: [48, 74], veil: .62, vol: .5, p: ['Necesito que me digas una cosa: si me dejaste ir porque creíste en mí, o porque ya sabías que no había lugar para lo que yo quería. Te dejo esta pregunta, porque todavía no sé contestarla.'] },
+          { t: 'big', f: [74, 95], veil: .5, vol: .35, p: ['¿Valió la pena dejarte?'] },
         ]],
         // el regreso: las mismas calles, recorridas al revés
-        ['pan', .5, [
-          { t: 'r', f: [95, 84], veil: .66, p: ['Intento responderla con lo que pasó cuando volví: ya nada estaba en su lugar, y yo tampoco. La calle me parecía más pequeña. La tienda que frecuentaba con mi casera ya no estaba. La gente me miraba con cariño y con una pregunta: si todo iba bien, si estaba todo bien con esa persona. Yo callaba o mentía.'] },
-          { t: 'gap', h: 90, f: [84, 62] },
-          { t: 'r', f: [62, 52], veil: .66, p: ['Mi padre me dijo: «ya hablas como limeño». Una amiga del colegio me dijo: «ya te creíste, ya tienes ese acento pituco». Allá me dicen que soy de provincia. En Lima practiqué para que no me reconocieran, y lo logré tan bien que en Cusco tampoco.'] },
-          { t: 'big', f: [52, 44], veil: .5, vol: .2, p: ['Fue el lugar más solo de toda esta historia: no ser de ningún lado.'] },
+        ['regreso', .5, [
+          { t: 'r', f: [0, 30], veil: .66, p: ['Intento responderla con lo que pasó cuando volví: ya nada estaba en su lugar, y yo tampoco. La calle me parecía más pequeña. La tienda que frecuentaba con mi casera ya no estaba. La gente me miraba con cariño y con una pregunta: si todo iba bien, si estaba todo bien con esa persona. Yo callaba o mentía.'] },
+          { t: 'gap', h: 90, f: [30, 52] },
+          { t: 'r', f: [52, 76], veil: .66, p: ['Mi padre me dijo: «ya hablas como limeño». Una amiga del colegio me dijo: «ya te creíste, ya tienes ese acento pituco». Allá me dicen que soy de provincia. En Lima practiqué para que no me reconocieran, y lo logré tan bien que en Cusco tampoco.'] },
+          { t: 'big', f: [76, 95], veil: .5, vol: .2, p: ['Fue el lugar más solo de toda esta historia: no ser de ningún lado.'] },
         ]],
-        ['abuela', .4, [
-          { t: 'l', f: [95, 86], veil: .62, p: ['Hasta que mi abuela me tomó la mano y me preguntó en quechua si estaba bien.', '~«Allillanmi»,', 'le dije.'] },
-          { t: 'gap', h: 110, f: [86, 62], vol: .15 },
-          { t: 'l', f: [62, 54], veil: .62, p: ['Fue la primera vez en años que contesté sin acento. Ahí entendí que no había perdido nada: lo había guardado tan al fondo que solo salía cuando alguien me hablaba en mi idioma.'] },
-          { t: 'big', f: [54, 46], veil: .56, vol: .55, p: ['Cusco, volví y me reconociste a medias. Yo también. Todavía no tengo la respuesta, pero sí sé que no te perdí del todo. Por eso te escribo.'] },
-          { t: 'end', f: [46, 42], veil: .78, vol: .35 },
+        ['respuesta', .4, [
+          { t: 'l', f: [0, 16], veil: .62, p: ['Hasta que mi abuela me tomó la mano y me preguntó en quechua si estaba bien.', '~«Allillanmi»,', 'le dije.'] },
+          { t: 'gap', h: 110, f: [16, 40], vol: .15 },
+          { t: 'l', f: [40, 54], veil: .62, p: ['Fue la primera vez en años que contesté sin acento. Ahí entendí que no había perdido nada: lo había guardado tan al fondo que solo salía cuando alguien me hablaba en mi idioma.'] },
+          { t: 'big', f: [54, 80], veil: .56, vol: .55, p: ['Cusco, volví y me reconociste a medias. Yo también. Todavía no tengo la respuesta, pero sí sé que no te perdí del todo. Por eso te escribo.'] },
+          { t: 'end', f: [80, 95], veil: .78, vol: .35 },
         ]],
       ],
     },
     lima: {
-      dir: 'media/lima', musica: 'media/audio/querida-lima.mp3',
+      dir: 'media/cartas/lima', musica: 'media/audio/querida-lima.mp3',
       escenas: {
-        gris:      { cx: .5, cxP: .5, cy: .5 },
-        cena:      { cx: .5, cxP: .5, cy: .55 },
-        avenida:   { cx: .5, cxP: .47, cy: .6 },
-        emoliente: { cx: .42, cxP: .66, cy: .5 },
-        mar:       { cx: .5, cxP: .6, cy: .45 },
+        llegada:   { px: [[0, .5], [12, .4], [19, .2], [33, .5], [39, .75], [48, .5]] },
+        gris:      { px: [[0, .5], [10, .3], [30, .2], [48, .5], [70, .3], [84, .4]] },
+        // la espera en la mesa: en vertical el encuadre va del que espera al plato
+        cena:      { px: [[0, .6], [10, .55], [24, .82, 52, .22], [60, .5], [72, .55], [76, .5], [80, .4], [84, .6]] },
+        domingo:   { px: [[0, .5], [6, .55], [13, .5], [16, .45], [18, .4], [26, .52], [50, .28], [60, .42], [72, .35]] },
+        confesion: { px: [[0, .55], [28, .6], [34, .3], [40, .4], [50, .3], [62, .62], [82, .28]] },
+        despues:   { px: [[0, .62], [22, .5], [58, .3], [70, .58], [84, .2]] },
+        mar:       { px: [[0, .25], [26, .5], [62, .72], [72, .53]] },
       },
       partes: [
+        ['llegada', .8, [
+          { t: 'open', f: [0, 12], veil: .42 },
+          { t: 'l', f: [12, 48], veil: .64, p: ['~Querida Lima:', 'A ti llegué con alguien, y eso era lo que me hacía creer que no iba a estar solo. Esa persona era de aquí. Eras su casa, no la mía. Yo daba por hecho que me enseñaría la ciudad como quien enseña su casa. Pero esta carta es para ti, no para esa persona, porque con el tiempo entendí que a quien más le esperé algo fue a ti.'] },
+          { t: 'l', f: [48, 72], veil: .66, p: ['El departamento lo conseguí yo: un lugar pequeño y frío, pero suficiente para los dos. Lo pagué con lo mínimo que logré juntar trabajando hasta tarde. Las primeras semanas todo estuvo por empezar. «Este fin de semana te llevo a conocer una parte de la ciudad», me decía esa persona; «apenas me libere de esto», «apenas termine aquello».'] },
+          { t: 'gap', h: 120, f: [72, 95] },
+        ]],
         ['gris', .8, [
-          { t: 'open', f: [0, 4], veil: .42 },
-          { t: 'l', f: [4, 14], veil: .64, p: ['~Querida Lima:', 'A ti llegué con alguien, y eso era lo que me hacía creer que no iba a estar solo. Esa persona era de aquí. Eras su casa, no la mía. Yo daba por hecho que me enseñaría la ciudad como quien enseña su casa. Pero esta carta es para ti, no para esa persona, porque con el tiempo entendí que a quien más le esperé algo fue a ti.'] },
-          { t: 'l', f: [14, 24], veil: .66, p: ['El departamento lo conseguí yo: un lugar pequeño y frío, pero suficiente para los dos. Lo pagué con lo mínimo que logré juntar trabajando hasta tarde. Las primeras semanas todo estuvo por empezar. «Este fin de semana te llevo a conocer una parte de la ciudad», me decía esa persona; «apenas me libere de esto», «apenas termine aquello».'] },
-          { t: 'gap', h: 120, f: [24, 52] },
-          { t: 'l', f: [52, 62], veil: .64, p: ['Y tú, Lima, tampoco me esperaste. La primera vez que pisé el instituto, te encargaste de que llegara dos horas tarde: tus calles saturadas y tus semáforos que nunca cambian son de tus costumbres más memorables. Aprendí que en ti el tiempo no se mide en minutos, sino en cuánto resistes de pie.'] },
-          { t: 'l', f: [62, 72], veil: .64, p: ['Me recibiste con un cielo gris que no se rompe y una humedad que se mete en los huesos, a mí, que venía del frío seco y del sol de la altura.'] },
-          { t: 'big', f: [72, 84], veil: .5, vol: .5, p: ['Me prometiste grande, y me diste distancia: todo estaba lejos, y lo lejos cobraba pasaje.'] },
-          { t: 'r', f: [84, 95], veil: .66, p: ['Aprendí dos rutas. Del departamento al instituto, y del instituto al departamento. Las memoricé como se memoriza una oración. Todo lo demás de ti era un mapa en blanco, y yo no quería mancharlo con mi miedo a equivocarme.'] },
+          { t: 'l', f: [0, 30], veil: .64, p: ['Y tú, Lima, tampoco me esperaste. La primera vez que pisé el instituto, te encargaste de que llegara dos horas tarde: tus calles saturadas y tus semáforos que nunca cambian son de tus costumbres más memorables. Aprendí que en ti el tiempo no se mide en minutos, sino en cuánto resistes de pie.'] },
+          { t: 'l', f: [30, 48], veil: .64, p: ['Me recibiste con un cielo gris que no se rompe y una humedad que se mete en los huesos, a mí, que venía del frío seco y del sol de la altura.'] },
+          { t: 'big', f: [48, 62], veil: .5, vol: .5, p: ['Me prometiste grande, y me diste distancia: todo estaba lejos, y lo lejos cobraba pasaje.'] },
+          { t: 'r', f: [62, 95], veil: .66, p: ['Aprendí dos rutas. Del departamento al instituto, y del instituto al departamento. Las memoricé como se memoriza una oración. Todo lo demás de ti era un mapa en blanco, y yo no quería mancharlo con mi miedo a equivocarme.'] },
         ]],
         ['cena', .3, [
-          { t: 'r', f: [0, 8], veil: .66, p: ['Esa persona salía con sus amigos, con su familia, de fiesta, con la gente que sí conocía el camino a todas partes. Y yo me quedaba esperando a que dijera «vamos, te quiero mostrar cómo funciona todo». Nadie lo dijo.'] },
-          { t: 'r', f: [8, 16], veil: .62, p: ['Hubo un sábado que recuerdo entero: preparé la cena para los dos y me senté a esperar. A las nueve llegó un mensaje:', '~«ya voy, me demoro un ratito».'] },
+          { t: 'r', f: [0, 10], veil: .66, p: ['Esa persona salía con sus amigos, con su familia, de fiesta, con la gente que sí conocía el camino a todas partes. Y yo me quedaba esperando a que dijera «vamos, te quiero mostrar cómo funciona todo». Nadie lo dijo.'] },
+          { t: 'r', f: [10, 24], veil: .62, p: ['Hubo un sábado que recuerdo entero: preparé la cena para los dos y me senté a esperar. A las nueve llegó un mensaje:', '~«ya voy, me demoro un ratito».'] },
           // el otro ratito: el que no termina
-          { t: 'gap', h: 380, f: [16, 84], vol: .1, caps: [[10, 'Conozco ese ratito,'], [32, 'y no es el de mi mamá en el mercado:'], [55, 'es el que no termina.'], [80, 'Cené solo, mirando el plato tapado.']] },
-          { t: 'r', f: [84, 90], veil: .68, vol: .08, p: ['A las tres de la mañana escuché la llave. Cerré los ojos y fingí dormir, porque no tenía fuerzas ni para preguntar ni para escuchar la respuesta.'] },
-          { t: 'c', f: [90, 95], veil: .76, vol: .1, p: ['Lo que no le dije a nadie es que no era solo tristeza. Era miedo. Miedo a perderme, a no saber volver, a que mi forma de hablar me delatara antes de que yo supiera quién iba a ser aquí. Así que me quedé adentro y le puse otro nombre: lo llamé prudencia.'] },
+          { t: 'gap', h: 380, f: [24, 72], vol: .1, caps: [[10, 'Conozco ese ratito,'], [32, 'y no es el de mi mamá en el mercado:'], [55, 'es el que no termina.'], [80, 'Cené solo, mirando el plato tapado.']] },
+          { t: 'r', f: [72, 84], veil: .68, vol: .08, p: ['A las tres de la mañana escuché la llave. Cerré los ojos y fingí dormir, porque no tenía fuerzas ni para preguntar ni para escuchar la respuesta.'] },
+          { t: 'c', f: [84, 95], veil: .76, vol: .1, p: ['Lo que no le dije a nadie es que no era solo tristeza. Era miedo. Miedo a perderme, a no saber volver, a que mi forma de hablar me delatara antes de que yo supiera quién iba a ser aquí. Así que me quedé adentro y le puse otro nombre: lo llamé prudencia.'] },
         ]],
-        ['avenida', .5, [
-          { t: 'l', f: [0, 10], veil: .64, p: ['Un domingo me decidí. Abrí el mapa del celular y escogí un lugar cualquiera, solo para ir. A los veinte minutos, el paisaje ya no se parecía al mapa. Me bajé en una avenida enorme, con carros que no esperaban a nadie, y busqué a quién preguntar.'] },
-          { t: 'gap', h: 110, f: [10, 40] },
-          { t: 'l', f: [40, 50], veil: .66, p: ['Pasaron tres personas. Con cada una ensayé la frase en mi cabeza, y con cada una me eché atrás: me imaginé el «ah, se nota». Volví al paradero que ya conocía. Llegué a la puerta con el corazón en la boca, como quien vuelve de una guerra que no ocurrió.'] },
-          { t: 'l', f: [50, 58], veil: .66, p: ['Esa vez no me falló nadie más que tú, Lima: tu avenida no esperó, tus carros no frenaron, tu gente pasó de largo.'] },
-          { t: 'big', f: [58, 68], veil: .5, vol: .15, p: ['Ese domingo no existió.'] },
-          { t: 'c', f: [68, 76], veil: .76, vol: .2, p: ['Te debo una confesión, Lima. Yo sí esperaba algo de ti. Esperaba ser, en un año, la persona que en Cusco no tenía dónde ser. Uno no abandona un sueño de golpe: lo va achicando para que entre en el pasaje, en el alquiler, en las horas que quedan después del trabajo. Un día me di cuenta de que ya no pensaba en lo que quería ser, sino en lo que me alcanzaba. Tú me lo fuiste postergando sin decirme que no.'] },
-          { t: 'c', f: [76, 84], veil: .76, vol: .2, p: ['Con el tiempo, eso fue lo que se quebró. Esa persona se fue a casa de su familia, con su ropa en dos bolsas. Yo me quedé con el departamento, con el alquiler y con las dos rutas que sí me sabía. Pero fíjate: aun entonces, tú estabas en medio de todo. Era a ti a quien yo esperaba.'] },
-          { t: 'c', f: [84, 90], veil: .72, vol: .25, p: ['Lima, ¿por qué pensé que tú me ibas a dar esa posibilidad? ¿Qué me prometiste realmente? ¿O fui yo el que te inventó esa promesa? Necesito que me contestes con algo más que tráfico.'] },
-          { t: 'big', f: [90, 95], veil: .5, vol: .3, p: ['¿Valió la pena llegar a ti?'] },
+        ['domingo', .5, [
+          { t: 'l', f: [0, 26], veil: .64, p: ['Un domingo me decidí. Abrí el mapa del celular y escogí un lugar cualquiera, solo para ir. A los veinte minutos, el paisaje ya no se parecía al mapa. Me bajé en una avenida enorme, con carros que no esperaban a nadie, y busqué a quién preguntar.'] },
+          { t: 'gap', h: 110, f: [26, 50] },
+          { t: 'l', f: [50, 72], veil: .66, p: ['Pasaron tres personas. Con cada una ensayé la frase en mi cabeza, y con cada una me eché atrás: me imaginé el «ah, se nota». Volví al paradero que ya conocía. Llegué a la puerta con el corazón en la boca, como quien vuelve de una guerra que no ocurrió.'] },
+          { t: 'l', f: [72, 84], veil: .66, p: ['Esa vez no me falló nadie más que tú, Lima: tu avenida no esperó, tus carros no frenaron, tu gente pasó de largo.'] },
+          { t: 'big', f: [84, 95], veil: .5, vol: .15, p: ['Ese domingo no existió.'] },
         ]],
-        ['emoliente', .7, [
-          { t: 'r', f: [0, 10], veil: .64, vol: .5, p: ['Intento responderte con lo que vino después. Cuando ya no había nadie a quién esperar, aprendí rutas. Aprendí a cocinar para una sola persona. A veces preparo la sopa de mi mamá. No me sale igual. Me falta el mercado, me falta alguien que diga «prueba, prueba».'] },
-          { t: 'gap', h: 110, f: [10, 40] },
-          { t: 'r', f: [40, 52], veil: .64, p: ['Un domingo, meses después, volví a tomar un bus sin mapa. Me bajé en una avenida que no conocía y me acerqué a una señora que vendía emoliente. Le pregunté cómo llegar, con mi acento, el de siempre, sin ensayarlo.'] },
-          { t: 'r', f: [52, 64], veil: .62, p: ['Me lo explicó con las manos: dos cuadras, doblar donde estaba el banco. No dijo «ah, se nota». Dijo', '~«con cuidado en la pista».'] },
-          { t: 'gap', h: 90, f: [64, 84] },
+        ['confesion', .5, [
+          { t: 'c', f: [0, 40], veil: .76, vol: .2, p: ['Te debo una confesión, Lima. Yo sí esperaba algo de ti. Esperaba ser, en un año, la persona que en Cusco no tenía dónde ser. Uno no abandona un sueño de golpe: lo va achicando para que entre en el pasaje, en el alquiler, en las horas que quedan después del trabajo. Un día me di cuenta de que ya no pensaba en lo que quería ser, sino en lo que me alcanzaba. Tú me lo fuiste postergando sin decirme que no.'] },
+          { t: 'c', f: [40, 62], veil: .76, vol: .2, p: ['Con el tiempo, eso fue lo que se quebró. Esa persona se fue a casa de su familia, con su ropa en dos bolsas. Yo me quedé con el departamento, con el alquiler y con las dos rutas que sí me sabía. Pero fíjate: aun entonces, tú estabas en medio de todo. Era a ti a quien yo esperaba.'] },
+          { t: 'c', f: [62, 82], veil: .72, vol: .25, p: ['Lima, ¿por qué pensé que tú me ibas a dar esa posibilidad? ¿Qué me prometiste realmente? ¿O fui yo el que te inventó esa promesa? Necesito que me contestes con algo más que tráfico.'] },
+          { t: 'big', f: [82, 95], veil: .5, vol: .3, p: ['¿Valió la pena llegar a ti?'] },
+        ]],
+        ['despues', .7, [
+          { t: 'r', f: [0, 22], veil: .64, vol: .5, p: ['Intento responderte con lo que vino después. Cuando ya no había nadie a quién esperar, aprendí rutas. Aprendí a cocinar para una sola persona. A veces preparo la sopa de mi mamá. No me sale igual. Me falta el mercado, me falta alguien que diga «prueba, prueba».'] },
+          { t: 'gap', h: 110, f: [22, 44] },
+          { t: 'r', f: [44, 58], veil: .64, p: ['Un domingo, meses después, volví a tomar un bus sin mapa. Me bajé en una avenida que no conocía y me acerqué a una señora que vendía emoliente. Le pregunté cómo llegar, con mi acento, el de siempre, sin ensayarlo.'] },
+          { t: 'r', f: [58, 70], veil: .62, p: ['Me lo explicó con las manos: dos cuadras, doblar donde estaba el banco. No dijo «ah, se nota». Dijo', '~«con cuidado en la pista».'] },
+          { t: 'gap', h: 90, f: [70, 84] },
           { t: 'big', f: [84, 95], veil: .48, p: ['Fue la primera vez que la ciudad me pareció un lugar y no un examen.'] },
         ]],
         ['mar', .9, [
-          { t: 'l', f: [0, 10], veil: .64, vol: .6, p: ['Aquí aprendí a corregirme. Cuando me dijeron «ah, se nota», me descubrí practicando frente al espejo. Cambié cómo decía de dónde era: primero «cerca de Cusco», después «del sur», después casi nada. Dejé de decir el nombre de mi abuela en voz alta.'] },
-          { t: 'l', f: [10, 20], veil: .62, p: ['Pero hubo una persona que, la primera vez que dije «alalau» en pleno invierno limeño, no se rió. Me preguntó qué significaba.'] },
-          { t: 'gap', h: 200, f: [20, 66], caps: [[28, 'Y te debo el mar,'], [62, 'que no conocía tanto hasta que llegué a vivir aquí, y ahora vivo a pasos de él.']] },
-          { t: 'l', f: [66, 76], veil: .64, p: ['Lima, llegué esperando que alguien me enseñara tu casa… y me quedé solo con las llaves. La primera vez te escribí con rencor, pero ahora dime:'] },
-          { t: 'big', f: [76, 88], veil: .5, p: ['¿Se puede vivir en ti sin dejar de ser de donde soy?'] },
-          { t: 'c', f: [88, 93], veil: .6, vol: .7, p: ['~Todavía estoy averiguándolo.'] },
-          { t: 'end', f: [93, 95], veil: .78, vol: .35 },
+          { t: 'l', f: [0, 16], veil: .64, vol: .6, p: ['Aquí aprendí a corregirme. Cuando me dijeron «ah, se nota», me descubrí practicando frente al espejo. Cambié cómo decía de dónde era: primero «cerca de Cusco», después «del sur», después casi nada. Dejé de decir el nombre de mi abuela en voz alta.'] },
+          { t: 'l', f: [16, 26], veil: .62, p: ['Pero hubo una persona que, la primera vez que dije «alalau» en pleno invierno limeño, no se rió. Me preguntó qué significaba.'] },
+          { t: 'gap', h: 200, f: [26, 62], caps: [[28, 'Y te debo el mar,'], [62, 'que no conocía tanto hasta que llegué a vivir aquí, y ahora vivo a pasos de él.']] },
+          { t: 'l', f: [62, 72], veil: .64, p: ['Lima, llegué esperando que alguien me enseñara tu casa… y me quedé solo con las llaves. La primera vez te escribí con rencor, pero ahora dime:'] },
+          { t: 'big', f: [72, 84], veil: .5, p: ['¿Se puede vivir en ti sin dejar de ser de donde soy?'] },
+          { t: 'c', f: [84, 90], veil: .6, vol: .7, p: ['~Todavía estoy averiguándolo.'] },
+          { t: 'end', f: [90, 95], veil: .78, vol: .35 },
         ]],
       ],
     },
@@ -660,6 +698,45 @@
     ctx.restore(); ctx.globalCompositeOperation = 'source-over';
   }
 
+  /* ============ El look del cortometraje sobre el cuarto ============
+     El cuarto se «etalona» como el corto: poca luz, color apagado, negros levantados y una luz cálida de vela que cae
+     sobre el escritorio y deja los bordes en penumbra. Cada punto del recorrido tiene su ajuste y se pasa de uno a otro
+     sin saltos: 0 la puerta · 1 entra al cuarto · 2 lo cruza · 3 el escritorio.
+     m: color por el que se multiplica la imagen (oscurece y tiñe) · sat: cuánto color se quita · vig: penumbra de los bordes
+     glow: resplandor cálido en el centro · flick: cuánto tiembla la luz · x, y: dónde cae la luz. */
+  const LOOK = [
+    { m: [205, 188, 165], sat: .25, vig: .35, glow: 0,   flick: 0,  x: .5,  y: .5 },
+    { m: [176, 154, 126], sat: .30, vig: .48, glow: .10, flick: .4, x: .4,  y: .55 },
+    { m: [214, 166, 112], sat: .28, vig: .62, glow: .22, flick: .8, x: .42, y: .42 },
+    { m: [240, 182, 116], sat: .25, vig: .80, glow: .26, flick: 1,  x: .5,  y: .5 },
+  ];
+  const LOOKPOS = { c1: 0, c2: 1, c3: 2 };
+  function lookPos(sc) {
+    if (sc.still) return sc.still === 'puerta' ? 0 : sc.still === 'espejo' ? 2.3 : 3;
+    const vd = VID[sc.seq], t = vd && vd.duration ? clamp(vd.currentTime / vd.duration) : 0;
+    if (sc.seq in LOOKPOS) return LOOKPOS[sc.seq] + t;
+    return sc.seq === 'c4' ? lerp(3, 2.3, t) : 3;                                        // c4 sube del escritorio a la pared; los sobres son el escritorio
+  }
+  function gradeRoom(now) {
+    let p = lookPos(base); if (over && overA > 0) p = lerp(p, lookPos(over), overA);
+    const i = Math.min(LOOK.length - 2, Math.floor(p)), f = clamp(p - i), A = LOOK[i], B = LOOK[i + 1], L = (k) => lerp(A[k], B[k], f);
+    const m = A.m.map((v, j) => Math.round(lerp(v, B.m[j], f)));
+    const fl = reduced ? 0 : (.5 * Math.sin(now / 173) + .3 * Math.sin(now / 61) + .2 * Math.sin(now / 29)) * L('flick');   // la vela tiembla apenas
+    const x = L('x') * cw, y = L('y') * ch, R = Math.hypot(cw, ch) * (.6 + fl * .012);
+    ctx.globalAlpha = L('sat'); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, cw, ch);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = `rgb(${m})`; ctx.fillRect(0, 0, cw, ch);
+    let g = ctx.createRadialGradient(x, y, R * .1, x, y, R);
+    g.addColorStop(0, 'rgba(12,6,2,0)'); g.addColorStop(.55, `rgba(12,6,2,${(L('vig') * .5).toFixed(3)})`); g.addColorStop(1, `rgba(12,6,2,${L('vig').toFixed(3)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+    const gl = L('glow') * (1 + fl * .1);
+    if (gl > .004) {
+      ctx.globalCompositeOperation = 'screen'; g = ctx.createRadialGradient(x, y, 0, x, y, R * .55);
+      g.addColorStop(0, `rgba(255,176,96,${gl.toFixed(3)})`); g.addColorStop(1, 'rgba(255,176,96,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+    }
+    ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = 'rgb(15,11,8)'; ctx.fillRect(0, 0, cw, ch);                    // negros levantados, como en el corto
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   /* ============ Animación ============ */
   const tweens = new Set();
   function tween(ms, fn, e = ease) {
@@ -704,42 +781,70 @@
       hov[k] += (target - hov[k]) * .1;
     }
     ctx.globalAlpha = 1; ctx.fillStyle = '#0a0705'; ctx.fillRect(0, 0, cw, ch);
-    if (RD.a < 1) { drawScene(base, 1, now); if (over && overA > 0) drawScene(over, overA, now); }
+    if (RD.a < 1) { drawScene(base, 1, now); if (over && overA > 0) drawScene(over, overA, now); if (!qs.has('sinlook')) gradeRoom(now); }
     ctx.globalAlpha = 1;
     if (RD.a > 0) rPaint(RD.a);                                                          // la película de la carta, encima del cuarto
     if (st === 'escritorio') placeHots();
     requestAnimationFrame(frame);
   }
-  addEventListener('resize', () => { resize(); rMeasure(); });
+  addEventListener('resize', () => { resize(); rMeasure(); if (narr) fitLines(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => rMeasure());
   if (canHover) addEventListener('pointermove', (e) => { ptr.tx = (e.clientX / innerWidth) * 2 - 1; ptr.ty = (e.clientY / innerHeight) * 2 - 1; });
 
   /* ============ La voz: audio si existe; si no, el texto avanza solo ============ */
   const lineEl = $('line'), clockEl = $('clock'), whoEl = $('who');
   let narr = null, muted = false;
+  const voice = new Audio(); voice.preload = 'auto';
+  let voiceSrc = '', voiceReady = null;
+  function primeVoice(src) {                                                             // dentro del toque: en iPhone la voz no suena si no se activa ahí
+    if (voiceSrc !== src) { voiceSrc = src; voice.src = src; }
+    voice.muted = true;
+    let pr; try { pr = voice.play(); } catch (e) {}
+    voiceReady = Promise.resolve(pr).then(() => voice.pause(), () => {}).then(() => { voiceReady = null; });
+  }
+  // Reserva el alto de la frase más larga: así el rótulo de arriba («Prólogo», «Querido yo…») nunca queda tapado por el texto.
+  let fitted = null;
+  function fitLines(lines) {
+    fitted = lines = lines || fitted; if (!lines) return;
+    const subs = $('subs'), keep = lineEl.textContent, q = lineEl.classList.contains('q');
+    subs.style.setProperty('--lh', '0px'); let max = 0;
+    for (const l of lines) { lineEl.textContent = l; lineEl.classList.toggle('q', /^¿Valió/.test(l)); max = Math.max(max, lineEl.offsetHeight); }
+    lineEl.textContent = keep; lineEl.classList.toggle('q', q);
+    subs.style.setProperty('--lh', Math.ceil(Math.max(max, clamp(innerHeight * .14, 76, 130))) + 'px');
+  }
   function narrate(lines, cfg, onTime) {
-    const weights = lines.map((l) => l.length + 16), total = weights.reduce((a, b) => a + b, 0);
+    const weights = lines.map((l) => l.length + 24), total = weights.reduce((a, b) => a + b, 0);
     const ends = []; weights.reduce((acc, w, i) => (ends[i] = (acc + w) / total, acc + w), 0);
-    let idx = -1, done, t0 = performance.now(), usingAudio = false, finished = false;
-    const audio = new Audio(); audio.preload = 'auto'; audio.muted = muted;
+    let idx = -1, done, t0 = performance.now(), usingAudio = false, noAudio = !cfg.audio, finished = false;
+    fitLines(lines);
+    const audio = voice, cues = cfg.cues;
+    const giveUp = () => { if (!usingAudio && !noAudio) { noAudio = true; t0 = performance.now(); } };
     const promise = new Promise((r) => { done = r; });
     const show = (i) => {
       const first = idx < 0; idx = i; lineEl.classList.add('out');
       setTimeout(() => { if (finished) return; lineEl.textContent = lines[i]; lineEl.classList.toggle('q', /^¿Valió/.test(lines[i])); lineEl.classList.remove('out'); }, first ? 60 : 420);
     };
-    const finish = () => { if (finished) return; finished = true; audio.pause(); lineEl.classList.add('out'); clockEl.style.transform = 'scaleX(0)'; narr = null; done(); };
-    audio.addEventListener('playing', () => { usingAudio = true; }, { once: true });   // si el archivo no existe, sigue con reloj
-    audio.addEventListener('ended', finish);
-    audio.src = cfg.audio; audio.play().catch(() => {});
+    const finish = () => { if (finished) return; finished = true; audio.onplaying = audio.onended = audio.onerror = null; audio.pause(); lineEl.classList.add('out'); clockEl.style.transform = 'scaleX(0)'; narr = null; done(); };
+    (voiceReady || Promise.resolve()).then(() => {                                       // espera a que termine el desbloqueo del toque
+      if (finished || !cfg.audio) return;
+      audio.onplaying = () => { usingAudio = true; };                                    // si el archivo no existe, sigue con reloj
+      audio.onended = finish; audio.onerror = giveUp;
+      if (voiceSrc !== cfg.audio) { voiceSrc = cfg.audio; audio.src = cfg.audio; }
+      try { audio.currentTime = 0; } catch (e) {}
+      audio.muted = muted; t0 = performance.now(); audio.play().catch(giveUp);
+    });
     narr = {
       audio,
       tick(now) {
         if (finished) return;
+        if (cues && !usingAudio && !noAudio) { if (now - t0 < 4000) return; giveUp(); }   // un momento para que arranque la voz; si no, reloj
         const live = usingAudio && audio.duration > 0;
         const D = live ? audio.duration : cfg.dur, t = live ? audio.currentTime : (now - t0) / 1000, p = t / D;
         if (p >= 1) return finish();
-        let i = 0; while (i < ends.length - 1 && p > ends[i]) i++;
-        if (i !== idx) show(i);
+        let i = 0;
+        if (live && cues) { i = -1; while (i < cues.length - 1 && t >= cues[i + 1]) i++; }  // con audio: cada línea entra cuando la voz la dice
+        else while (i < ends.length - 1 && p > ends[i]) i++;
+        if (i !== idx && i >= 0) show(i);
         clockEl.style.transform = `scaleX(${p.toFixed(4)})`;
         onTime(t, D);
       },
@@ -771,7 +876,7 @@
     function halt(s, ms) { if (s) setTimeout(() => { try { s.stop(); } catch (e) {} }, ms); }
     document.addEventListener('visibilitychange', () => { if (!ac || !src) return; if (document.hidden) ac.suspend(); else ac.resume().catch(() => {}); });
     return {
-      load,
+      load, ctx: () => (ensure() ? ac : null),
       unlock() { if (ensure()) ac.resume().catch(() => {}); },                           // iPhone: el audio solo se activa dentro de un toque
       async play(url) {
         if (!ensure()) return; const my = ++token;
@@ -787,6 +892,58 @@
     };
   })();
 
+  /* ============ Los sonidos del cuarto: la puerta, el papel, la cámara que se mueve, el ambiente de la noche ============
+     Son sonidos cortos que acompañan lo que se ve cuando no habla la voz. Usan el mismo motor de audio que la música. */
+  const fx = (() => {
+    const SON = CONFIG.sonidos, bufs = {}, AMB_P = 20;                                   // AMB_P: segundos que dura una vuelta del ambiente
+    let out = null, amb = null, ambG = null, ambT = 0, armed = false;                  // armed: ya hubo un toque (antes, el navegador no deja sonar nada)
+    function bus() {
+      const ac = music.ctx(); if (!ac) return null;
+      if (!out) { out = ac.createGain(); out.gain.value = muted ? 0 : 1; out.connect(ac.destination); }
+      return ac;
+    }
+    function load(n) {
+      const ac = bus(); if (!ac || !SON[n]) return Promise.resolve(null);
+      if (!bufs[n]) bufs[n] = fetch(`media/audio/fx/${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((d) => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).catch(() => null);
+      return bufs[n];
+    }
+    return {
+      arm() { armed = true; Object.keys(SON).forEach(load); },
+      // Suena una vez. delay: segundos de espera · vol: multiplica el volumen de CONFIG.sonidos · rate: velocidad (cambia un poco el tono)
+      async play(n, { delay = 0, vol = 1, rate = 1 } = {}) {
+        const ac = bus(); if (!ac || !SON[n] || !armed) return; const at = ac.currentTime + delay;
+        const b = await load(n); if (!b) return;
+        const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = SON[n] * vol;
+        s.connect(g); g.connect(out); s.start(Math.max(at, ac.currentTime));
+      },
+      // El ambiente del cuarto de noche: un bucle continuo cuyo volumen cambia según el momento.
+      async amb(level) {
+        ambT = level; const ac = bus(); if (!ac || !SON.ambiente || !armed) return;
+        if (!amb && level > 0) {
+          const b = await load('ambiente'); if (!b || amb) return;
+          amb = ac.createBufferSource(); ambG = ac.createGain(); ambG.gain.value = 0; amb.buffer = b; amb.loop = true;
+          amb.loopStart = .2; amb.loopEnd = Math.min(b.duration, .2 + AMB_P); amb.connect(ambG); ambG.connect(out); amb.start(0, .2);
+        }
+        if (ambG) ambG.gain.setTargetAtTime(ambT * SON.ambiente, ac.currentTime, .9);
+      },
+      refresh() { const ac = music.ctx(); if (out && ac) out.gain.setTargetAtTime(muted ? 0 : 1, ac.currentTime, .05); },
+    };
+  })();
+  // Cuánto ambiente hay en cada momento (0–1): pleno en el escritorio, bajo cuando hay voz, nada con el video o la lectura.
+  const AMB = { puerta: 0, prologo: .35, escritorio: 1, abriendo: .8, carta: 0, lectura: 0, cierre: .4, final: .4 };
+  // El papel de cada clip del sobre: qué suena y en qué segundo del clip.
+  const PAPEL = {
+    ab_cusco: [['solapa', .5], ['desliza', 2.95], ['despliega', 4.45]],
+    ab_lima:  [['solapa', .55], ['desliza', 2.95], ['despliega', 4.15]],
+    ci_cusco: [['pliega', .4], ['desliza', 1.45], ['solapa', 4.45], ['posa', 5.35]],
+    ci_lima:  [['pliega', 1.9], ['desliza', 2.75], ['solapa', 5.3], ['posa', 6.55]],
+  };
+  const papel = (k, rate) => (PAPEL[k] || []).forEach(([n, t]) => fx.play(n, { delay: t / rate, rate: n === 'desliza' && k[0] === 'c' ? .88 : 1 }));
+  document.addEventListener('pointerdown', () => { music.unlock(); fx.arm(); }, { capture: true, once: true });   // el audio se activa con el primer toque
+  document.addEventListener('click', (e) => {                                            // cada botón responde con un toque suave
+    const b = e.target.closest && e.target.closest('button'); if (b && !b.classList.contains('hot') && b.id !== 'enter') fx.play('toque');
+  }, true);
+
   /* ============ La lectura: la carta avanza con el scroll y su película la sigue ============ */
   const readEl = $('read'), readIn = $('readIn'), duskEl = $('dusk'), rbar = $('rbar');
   const RD = { k: null, live: false, a: 0, scenes: null, blocks: [], active: 0, S: null, other: null, otherF: 0, mix: 0, inflight: 0, hint: null };
@@ -794,7 +951,7 @@
 
   function buildReading(k) {
     const L = LECTURA[k], c = CONFIG.cartas[k];
-    if (!L.scenes) { L.scenes = {}; for (const [name, v] of Object.entries(L.escenas)) L.scenes[name] = { ...v, name, dir: L.dir, frames: new Array(N), next: 0, cur: 0, w: 1280, h: 720 }; }
+    if (!L.scenes) { L.scenes = {}; for (const [name, v] of Object.entries(L.escenas)) L.scenes[name] = { ...v, name, dir: L.dir, frames: new Array(N), next: 0, cur: 0, w: 1280, h: 624 }; }
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     let html = '';
     L.partes.forEach(([, vol, blocks], pi) => {
@@ -853,8 +1010,14 @@
     for (const S of Object.values(RD.scenes)) if (!keep.has(S.name) && S.next > 1) { for (let i = 1; i < N; i++) S.frames[i] = undefined; S.next = 1; }
   }
   function rNear(S, i) { while (i > 0 && !okIm(S.frames[i])) i--; return okIm(S.frames[i]) ? S.frames[i] : null; }
+  function pxAt(P, f) {                                                                  // x de interés del plano que toca; entre dos planos se mezcla, como la imagen
+    const seg = (i) => { let e = P[0]; for (const q of P) { if (q[0] <= i) e = q; else break; } return e; };
+    const val = (e) => (e.length > 2 ? lerp(e[1], e[3], clamp((f - e[0]) / (e[2] - e[0]))) : e[1]);
+    const i = Math.floor(f); return lerp(val(seg(i)), val(seg(i + 1)), f - i);
+  }
   function rRect(S, f) {
-    const portrait = cw < ch, v = S.view ? S.view(f, portrait) : { z: 1, cx: portrait ? S.cxP : S.cx, cy: S.cy };
+    const vis = Math.min(1, (cw / ch) / (S.w / S.h));                                    // cuánto del ancho del fotograma entra en pantalla
+    const v = { z: 1, cx: lerp(.5, pxAt(S.px, f), clamp((1 - vis) * 1.5)), cy: .5 };
     const s = Math.max(cw / S.w, ch / S.h) * v.z, w = cw / s, h = ch / s;
     return [clamp(v.cx * S.w - w / 2, 0, S.w - w), clamp(v.cy * S.h - h / 2, 0, S.h - h), w, h];
   }
@@ -904,7 +1067,7 @@
   /* ============ Momentos ============ */
   const read = { cusco: false, lima: false };
   let current = null, busy = false, epoch = 0, walkPos = 0;
-  const setState = (s) => { body.dataset.state = s; };
+  const setState = (s) => { body.dataset.state = s; fx.amb(AMB[s] || 0); };
 
   // El recorrido de entrada: tres tramos seguidos (puerta, cuarto, escritorio) con pausas entre ellos.
   // Cada tramo dura lo que dura su video (lento y fluido); si la voz es corta, se acorta lo justo.
@@ -926,14 +1089,17 @@
   async function enter() {
     if (busy) return; busy = true; const my = ++epoch;
     const b = $('enter');
-    unlock(...ORDER); music.unlock();                                                    // dentro del toque: en iPhone no hay otra forma
+    unlock(...ORDER); music.unlock(); primeVoice(CONFIG.prologo.audio);                  // dentro del toque: en iPhone no hay otra forma
+    fx.play('toque', { vol: .8 });                                                       // la mano en la manija
     if (VID.c1.readyState < 3) { b.textContent = 'Abriendo…'; await ready('c1', 3000); b.textContent = 'Abrir la puerta'; if (my !== epoch) return; }
     setState('prologo'); whoEl.textContent = 'Prólogo'; ORDER.forEach((k) => drive(k, 0)); setWalk(0); ready('c2');
+    fx.play('puerta', { delay: 2.15 });                                                  // la puerta cede justo antes de que empiece la voz
     await narrate(PROLOGO, CONFIG.prologo, (t, D) => setWalk(walkAt(t, D), D));
     if (my !== epoch) return;
     const early = walkPos < 2.97 || !VID.c3.duration || VID.c3.currentTime < VID.c3.duration - .5;   // si se saltó el prólogo, funde directo al escritorio
     await fadeTo({ still: 'cenital', v: deskMatch() }, early ? 1200 : vert() ? 1000 : 600); halt(); warm('c4'); if (my !== epoch) return;
     toDesk();                                                                            // y la cámara se separa lo justo para ver los dos sobres
+    fx.play('camara');
     await moveView(deskView(), 1500); if (my !== epoch) return;
     busy = false;
   }
@@ -957,6 +1123,47 @@
   // Abrir un sobre: la cámara baja hacia él, el sobre se abre y sale la hoja (clip real), y la cámara entra en la carta.
   // Ahí están el video de la carta y el botón para leerla. Al guardar la carta, el mismo clip corre al revés.
   const hubEl = $('hub'), hubFilm = $('hubFilm');
+  // Un único <video> para las dos cartas: se activa dentro del toque sobre el sobre (en iPhone no suena de otra forma)
+  // y empieza solo, con su sonido, cuando la carta termina de abrirse.
+  const filmV = document.createElement('video'); filmV.controls = true; filmV.playsInline = true; filmV.preload = 'none';
+  filmV.setAttribute('playsinline', ''); filmV.setAttribute('controlslist', 'nodownload nofullscreen');   // la pantalla completa la pone el botón propio
+  const fullBtn = document.createElement('button'); fullBtn.type = 'button'; fullBtn.className = 'filmFull';
+  fullBtn.innerHTML = '<svg class="o" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  const isFull = () => hubFilm.classList.contains('full');
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  // Pantalla completa: el video llena la ventana (siempre) y además se pide la pantalla completa real, si el navegador la da.
+  function setFull(on) {
+    if (on === isFull()) return;
+    const rq = hubFilm.requestFullscreen || hubFilm.webkitRequestFullscreen;
+    if (on && !rq && filmV.webkitEnterFullscreen) { try { filmV.webkitEnterFullscreen(); } catch (e) {} return; }   // iPhone: su reproductor propio
+    hubFilm.classList.toggle('full', on); body.classList.toggle('cine', on);
+    fullBtn.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Ver en pantalla completa'); fullBtn.title = on ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa';
+    try {
+      if (on && rq) { const pr = rq.call(hubFilm); if (pr) pr.catch(() => {}); }
+      else if (!on && fsEl()) { const pr = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (pr) pr.catch(() => {}); }
+    } catch (e) {}
+  }
+  fullBtn.setAttribute('aria-label', 'Ver en pantalla completa'); fullBtn.title = 'Pantalla completa';
+  fullBtn.addEventListener('click', () => setFull(!isFull()));
+  filmV.addEventListener('dblclick', (e) => { e.preventDefault(); setFull(!isFull()); });
+  filmV.addEventListener('ended', () => setFull(false));
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!fsEl() && isFull()) setFull(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && isFull()) setFull(false); });
+  let filmK = '', filmReady = null;
+  function primeFilm(k) {
+    const c = CONFIG.cartas[k]; if (!c.video || /youtu|vimeo/.test(c.video)) return;
+    if (filmK !== k) { filmK = k; filmV.poster = c.poster || ''; filmV.src = c.video; }
+    filmV.preload = 'auto'; filmV.muted = true;
+    let pr; try { pr = filmV.play(); } catch (e) {}
+    filmReady = Promise.resolve(pr).then(() => { filmV.pause(); try { filmV.currentTime = 0; } catch (e) {} }, () => {}).then(() => { filmReady = null; });
+  }
+  async function playFilm() {
+    if (!filmV.isConnected) return; if (filmReady) await filmReady;
+    if (body.dataset.state !== 'carta' || !filmV.isConnected) return;
+    try { filmV.currentTime = 0; } catch (e) {}
+    filmV.muted = muted; filmV.play().catch(() => {});                                  // si el navegador no deja, quedan los controles para darle a reproducir
+  }
+  const stopFilm = (clear) => { setFull(false); filmV.pause(); if (clear) hubFilm.innerHTML = ''; };
   // Vista de la foto del escritorio en la que el sobre se ve del mismo tamaño que en el primer fotograma de su clip
   // (el clip es un recorte 1.7× de la foto horizontal, centrado en el sobre): así la foto y el clip empalman.
   const letterView = (k) => {
@@ -968,7 +1175,10 @@
   function fillHub(k) {
     const c = CONFIG.cartas[k];
     $('hubN').textContent = c.n; $('hubT').textContent = c.titulo;
-    hubFilm.innerHTML = c.video ? embed(c.video) : '<div class="soon"><i></i><p>El video de esta carta</p><small>Pendiente de recibir</small></div>';
+    if (c.video && !/youtu|vimeo/.test(c.video)) {
+      if (filmK !== k) { filmK = k; filmV.poster = c.poster || ''; filmV.src = c.video; }
+      filmV.setAttribute('aria-label', `Video de la carta: ${c.titulo}`); hubFilm.innerHTML = ''; hubFilm.appendChild(filmV); hubFilm.appendChild(fullBtn);
+    } else hubFilm.innerHTML = c.video ? embed(c.video) : '<div class="soon"><i></i><p>El video de esta carta</p><small>Pendiente de recibir</small></div>';
     hubEl.scrollTop = 0;
   }
   async function openLetter(k) {
@@ -978,22 +1188,26 @@
     RD.active = 0; RD.S = null; RD.other = null; readEl.scrollTop = 0; rMeasure(); rPump(); music.load(L.musica);
     readIn.querySelectorAll('.rin').forEach((el) => { el.classList.remove('rin'); rv.observe(el); });
     fillHub(k); setState('abriendo'); warm('ci_' + k);
+    fx.play('camara', { rate: 1.1 });
     await Promise.all([moveView(letterView(k), 1300), ready(ab)]);                        // la cámara baja hacia el sobre
     const sc = { seq: ab, z: 1.03 };
     if (okIm(v) && !reduced) {
       rewind(v);
       await fadeTo(sc, vert() ? 600 : 260);
+      papel(ab, 1.1);
       await playClip(v, 1.1);                                                            // el sobre se abre y la hoja sale
     } else await fadeTo(sc, 500);
     setState('carta'); busy = false; $('hubRead').focus({ preventScroll: true });         // los botones responden desde que aparecen
+    fx.play('entra');
+    playFilm();                                                                          // y el video de la carta empieza solo
     tween(1300, (t) => { sc.z = lerp(1.03, 1.42, t); }, smooth);                           // la cámara entra en la carta
   }
   async function startReading() {
     const k = current; if (busy || !k || body.dataset.state !== 'carta') return; busy = true;
     const L = LECTURA[k], S0 = RD.scenes[L.partes[0][0]], t0 = performance.now();
-    hubFilm.innerHTML = hubFilm.innerHTML;                                               // si el video estaba sonando, se detiene
+    if (filmV.isConnected) stopFilm(); else hubFilm.innerHTML = hubFilm.innerHTML;       // si el video estaba sonando, se detiene
     while (!okIm(S0.frames[0]) && performance.now() - t0 < 4000) await wait(120);        // que la primera imagen de la carta ya esté
-    RD.live = true; rTick(); setState('lectura');
+    RD.live = true; rTick(); setState('lectura'); fx.play('pagina');
     music.play(L.musica);
     await tween(1400, (t) => { RD.a = t; }, smooth);
     busy = false; readEl.focus({ preventScroll: true });
@@ -1001,18 +1215,19 @@
   // Guardar la carta: la cámara sale, la hoja se dobla y vuelve a su sobre, el sobre se cierra, y se regresa al escritorio.
   async function closeLetter(k) {
     const ci = 'ci_' + k, v = VID[ci], z0 = base.z || 1.03;
-    hubFilm.innerHTML = ''; setState('abriendo');
+    stopFilm(true); setState('abriendo');
     await ready(ci);
     const still = { still: 'cenital', v: letterView(k) };
     if (okIm(v) && !reduced) {
       rewind(v);
       const sc = { seq: ci, z: z0 }; base = sc; over = null;
       tween(1000, (t) => { sc.z = lerp(z0, 1.03, t); }, smooth);
+      papel(ci, 1.1);
       await playClip(v, 1.1);
     }
     await fadeTo(still, vert() ? 600 : 300);
     read[k] = true; current = null; rewind(VID['ab_' + k]);
-    toDesk();
+    toDesk(); fx.play('camara', { rate: .95 });
     await moveView(deskView(), 1400); busy = false;
   }
   async function shutLetter() {                                                          // desde la pantalla de la carta
@@ -1022,7 +1237,7 @@
   async function endReading() {                                                          // desde el final de la lectura
     if (busy || !RD.live || !current) return; busy = true;
     const k = current;
-    RD.live = false; music.stop();
+    RD.live = false; music.stop(); fx.play('pagina', { rate: .9 });
     body.style.removeProperty('--dim'); duskEl.style.opacity = 0;
     setState('abriendo');
     await tween(1000, (t) => { RD.a = 1 - t; }, smooth);
@@ -1031,9 +1246,11 @@
   async function closing() {
     if (busy) return; busy = true; const my = ++epoch;
     setState('cierre'); whoEl.textContent = 'Querido yo de antes de irme';
+    if (CONFIG.cierre.musica) { music.set(CONFIG.cierre.vol); music.play(CONFIG.cierre.musica); }   // sin voz: solo el texto y la música
     await ready('c4'); if (my !== epoch) return;
     drive('c4', 0);
     const V = vert(), sc4 = { seq: 'c4' };                                               // la cámara sube desde los sobres (cerrados) hacia la pared:
+    fx.play('camara', { rate: .85, vol: 1.1 });
     moveView({ cx: .5, cy: 0, z: deskView().z * 1.3 }, 1500);                            // la foto se va hacia arriba y se funde con el recorrido,
     await fadeTo(sc4, 1300); if (my !== epoch) return;                                   // que empieza ya en la pared
     let atMirror = false;
@@ -1051,12 +1268,13 @@
     if (my !== epoch) return;
     if (!atMirror) { await toMirror(); if (my !== epoch) return; }
     halt();
+    music.set(CONFIG.cierre.vol * .7);                                                 // la música sigue, más baja, en la pregunta final
     busy = false; setState('final');
   }
   function reset() {
     epoch++; if (narr) narr.skip(); halt();
     tweens.clear(); over = null; overA = 0; busy = false; current = null;
-    hovT.cusco = hovT.lima = 0; hubFilm.innerHTML = '';
+    hovT.cusco = hovT.lima = 0; stopFilm(true); music.stop();
     if (RD.live || RD.a > 0) { RD.live = false; RD.a = 0; music.stop(); body.style.removeProperty('--dim'); duskEl.style.opacity = 0; }
   }
   function restart() {
@@ -1071,16 +1289,16 @@
   $('hubClose').addEventListener('click', shutLetter);
   hots.forEach((h) => {
     const k = h.dataset.k;
-    h.addEventListener('click', () => { unlock('ab_' + k, 'ci_' + k); music.unlock(); openLetter(k); });
-    h.addEventListener('pointerenter', () => { if (canHover) hovT[k] = 1; });
+    h.addEventListener('click', () => { unlock('ab_' + k, 'ci_' + k); music.unlock(); if (!busy && body.dataset.state === 'escritorio') primeFilm(k); openLetter(k); });
+    h.addEventListener('pointerenter', () => { if (canHover) { hovT[k] = 1; if (!busy) fx.play('roce', { rate: .9 + Math.random() * .25 }); } });
     h.addEventListener('pointerleave', () => { hovT[k] = 0; });
     h.addEventListener('focus', () => { if (h.matches(':focus-visible')) hovT[k] = 1; });
     h.addEventListener('blur', () => { hovT[k] = 0; });
   });
-  $('toEnd').addEventListener('click', () => { unlock('c4'); closing(); });
+  $('toEnd').addEventListener('click', () => { unlock('c4'); music.unlock(); closing(); });
   $('again').addEventListener('click', restart);
   $('sound').addEventListener('click', (e) => {
-    muted = !muted; if (narr) narr.audio.muted = muted; music.refresh();
+    muted = !muted; if (narr) narr.audio.muted = muted; filmV.muted = muted; music.refresh(); fx.refresh();
     e.currentTarget.textContent = muted ? 'Sonido: no' : 'Sonido: sí'; e.currentTarget.setAttribute('aria-pressed', String(!muted));
   });
 
@@ -1097,7 +1315,7 @@
   }));
 
   resize(); requestAnimationFrame(frame);
-  window.__cuarto = { VID, GEO, open, read, hovT, setWalk, state: () => body.dataset.state, scene: () => base, RD, music, LECTURA };
+  window.__cuarto = { VID, GEO, open, read, hovT, setWalk, state: () => body.dataset.state, scene: () => base, RD, music, voice, fx, LECTURA, LOOK };
 })();
 </script>
 </body>
