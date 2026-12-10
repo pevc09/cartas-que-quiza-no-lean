@@ -32,7 +32,7 @@
   /* ---------- El cuarto (siempre detrás) ---------- */
   .stage { position: fixed; inset: 0; overflow: hidden; }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .stage .clip { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  .stage .clip { position: absolute; left: 0; top: 0; width: 4px; height: 4px; opacity: .01; pointer-events: none; }
   .grade { position: absolute; inset: 0; background: #1c130c; mix-blend-mode: multiply; opacity: var(--dim); transition: opacity 1.4s ease; }
   .warm { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .3;
     background: radial-gradient(100% 90% at 50% 52%, #fff0d2 0%, #d8ab78 62%, #7a5334 100%); }
@@ -507,17 +507,32 @@
     v.preload = k === 'c1' ? 'auto' : 'metadata'; v.className = 'clip'; v.src = `media/clips/${k.replace('ab_', 'abre-').replace('ci_', 'cierra-')}.mp4`;
     document.querySelector('.stage').appendChild(v); VID[k] = v;
   }
-  const warm = (k) => { const v = VID[k]; if (v.preload !== 'auto') { v.preload = 'auto'; if (v.readyState < 2) v.load(); } };
-  const ready = (k) => new Promise((r) => {
+  const warm = (k) => { const v = VID[k]; if (v.preload !== 'auto') { v.preload = 'auto'; if (v.readyState < 2 && v.paused) v.load(); } };
+  const tryPlay = (v) => { try { const pr = v.play(); if (pr) pr.catch((e) => { if (e && e.name === 'NotAllowedError') v._still = true; }); } catch (e) {} };
+  // iPhone (más aún en modo de bajo consumo) solo deja reproducir un video si se le pidió dentro de un toque, y no lo descarga
+  // mientras está en pausa. Por eso cada clip se «desbloquea» en el toque que lo va a necesitar…
+  const unlock = (...ks) => ks.forEach((k) => { const v = VID[k]; v._still = false; if (v._ok) return; v._ok = true; v.preload = 'auto'; tryPlay(v); v.pause(); });
+  // …y, para tener imagen a tiempo, se pone en marcha a escondidas hasta que puede mostrarse y se devuelve al inicio.
+  const ready = (k, ms = 9000) => new Promise((r) => {
     const v = VID[k]; warm(k); if (v.readyState >= 3) return r();
-    const done = () => { v.removeEventListener('canplay', done); r(); }; v.addEventListener('canplay', done); setTimeout(done, 9000);
+    if (v._ok && v.paused && !v._priming) { v._priming = true; tryPlay(v); }
+    let fin = false;
+    const done = () => {
+      if (fin) return; fin = true; v.removeEventListener('canplay', done);
+      if (v._priming) { v._priming = false; v.pause(); try { if (v.currentTime > .01) v.currentTime = 0; } catch (e) {} }
+      r();
+    };
+    v.addEventListener('canplay', done); setTimeout(done, ms);
   });
+  // Si aun así el equipo se negó, el siguiente toque en cualquier parte lo vuelve a intentar.
+  document.addEventListener('click', () => { for (const k in VID) { const v = VID[k]; if (v._still) { v._still = false; v._ok = true; tryPlay(v); v.pause(); } } }, true);
   const PAN = { c1: [.5, .44], c2: [.44, .5], c3: [.5, .5], c4: [.5, .555], ab_cusco: [.5, .5], ci_cusco: [.5, .5], ab_lima: [.5, .5], ci_lima: [.5, .5] };   // en vertical: qué parte del encuadre se sigue
   const before = { c1: () => IM.puerta, c2: () => VID.c1, c3: () => VID.c2, c4: () => IM.cenital };
   // Lleva un recorrido a la posición p (0–1). d = segundos que debe durar entero: el video corre a esa velocidad, constante.
   function drive(k, p, d) {
-    const v = VID[k], D = v.duration; if (!D || !isFinite(D)) return p;
-    if (p <= 0) { if (!v.paused) v.pause(); if (v.currentTime > .05) { if (v.seekable.length) v.currentTime = 0; else v.load(); } return 0; }   // sin búsqueda (servidor simple): se recarga
+    const v = VID[k], D = v.duration;
+    if (!D || !isFinite(D)) { if (p > 0 && v.paused && !v._still) { v._priming = false; tryPlay(v); } return p; }   // aún sin datos: se arranca para que cargue
+    if (p <= 0) { if (v._priming) return 0; if (!v.paused) v.pause(); if (v.currentTime > .05) { if (v.seekable.length) v.currentTime = 0; else v.load(); } return 0; }   // sin búsqueda (servidor simple): se recarga
     if (p >= 1 || reduced) {
       if (!v.paused && !v.ended && D - v.currentTime < 3) return 1;                              // le falta poco: que termine solo, a su ritmo
       if (!v.ended && v.currentTime < D - .08) {
@@ -526,11 +541,11 @@
       }
       return 1;
     }
-    const target = p * D, err = target - v.currentTime;
+    v._priming = false; const target = p * D, err = target - v.currentTime;
     if (v._still) { if (Math.abs(err) > .1 && v.seekable.length) v.currentTime = target; return p; }           // si el equipo no deja reproducir, avanza a saltos
     if (Math.abs(err) > 3 && v.seekable.length) v.currentTime = target;                    // solo si se quedó muy atrás (pestaña en segundo plano)
     const r = clamp(D / Math.max(.5, d), .5, 4); if (Math.abs(v.playbackRate - r) > .01) v.playbackRate = r;   // ritmo constante: sin acelerones
-    if (v.paused && !v.ended) { const pr = v.play(); if (pr) pr.catch(() => { v._still = true; }); }
+    if (v.paused && !v.ended) tryPlay(v);
     return p;
   }
   const halt = () => [...ORDER, ...SOBRE].forEach((k) => VID[k].pause());
@@ -539,7 +554,7 @@
     let fin = false; const done = () => { if (fin) return; fin = true; v.removeEventListener('ended', done); r(); };
     v.addEventListener('ended', done); v.playbackRate = rate;
     setTimeout(done, ((v.duration || 8) / rate + 2.5) * 1000);
-    const pr = v.play(); if (pr) pr.catch(done);
+    v._priming = false; const pr = v.play(); if (pr) pr.catch(done);
   });
   const rewind = (v) => { v.pause(); try { if (v.currentTime > .01) v.currentTime = 0; } catch (e) {} };
 
@@ -757,6 +772,7 @@
     document.addEventListener('visibilitychange', () => { if (!ac || !src) return; if (document.hidden) ac.suspend(); else ac.resume().catch(() => {}); });
     return {
       load,
+      unlock() { if (ensure()) ac.resume().catch(() => {}); },                           // iPhone: el audio solo se activa dentro de un toque
       async play(url) {
         if (!ensure()) return; const my = ++token;
         ac.resume().catch(() => {});
@@ -898,7 +914,7 @@
     const k = Math.min(2, Math.floor(walkPos)), name = ORDER[k];
     if (base.seq !== name && !(over && over.seq === name)) {
       if (k === 0 || reduced || !base.seq) base = { seq: name }; else fadeTo({ seq: name }, 520);   // entre tramos, un fundido corto: sin salto
-      warm(ORDER[k + 1]);
+      if (ORDER[k + 1]) ready(ORDER[k + 1]);
     }
     drive(name, walkPos - k, D ? walkD(D, name) : 8);
   }
@@ -910,8 +926,9 @@
   async function enter() {
     if (busy) return; busy = true; const my = ++epoch;
     const b = $('enter');
-    if (VID.c1.readyState < 3) { b.textContent = 'Abriendo…'; await ready('c1'); b.textContent = 'Abrir la puerta'; if (my !== epoch) return; }
-    setState('prologo'); whoEl.textContent = 'Prólogo'; ORDER.forEach((k) => drive(k, 0)); setWalk(0); warm('c2');
+    unlock(...ORDER); music.unlock();                                                    // dentro del toque: en iPhone no hay otra forma
+    if (VID.c1.readyState < 3) { b.textContent = 'Abriendo…'; await ready('c1', 3000); b.textContent = 'Abrir la puerta'; if (my !== epoch) return; }
+    setState('prologo'); whoEl.textContent = 'Prólogo'; ORDER.forEach((k) => drive(k, 0)); setWalk(0); ready('c2');
     await narrate(PROLOGO, CONFIG.prologo, (t, D) => setWalk(walkAt(t, D), D));
     if (my !== epoch) return;
     const early = walkPos < 2.97 || !VID.c3.duration || VID.c3.currentTime < VID.c3.duration - .5;   // si se saltó el prólogo, funde directo al escritorio
@@ -1050,17 +1067,17 @@
 
   $('enter').addEventListener('click', enter);
   $('skip').addEventListener('click', () => narr && narr.skip());
-  $('hubRead').addEventListener('click', startReading);
+  $('hubRead').addEventListener('click', () => { music.unlock(); startReading(); });
   $('hubClose').addEventListener('click', shutLetter);
   hots.forEach((h) => {
     const k = h.dataset.k;
-    h.addEventListener('click', () => openLetter(k));
+    h.addEventListener('click', () => { unlock('ab_' + k, 'ci_' + k); music.unlock(); openLetter(k); });
     h.addEventListener('pointerenter', () => { if (canHover) hovT[k] = 1; });
     h.addEventListener('pointerleave', () => { hovT[k] = 0; });
     h.addEventListener('focus', () => { if (h.matches(':focus-visible')) hovT[k] = 1; });
     h.addEventListener('blur', () => { hovT[k] = 0; });
   });
-  $('toEnd').addEventListener('click', closing);
+  $('toEnd').addEventListener('click', () => { unlock('c4'); closing(); });
   $('again').addEventListener('click', restart);
   $('sound').addEventListener('click', (e) => {
     muted = !muted; if (narr) narr.audio.muted = muted; music.refresh();
@@ -1071,7 +1088,7 @@
   const proto = $('proto');
   $('protoBtn').addEventListener('click', (e) => { const o = proto.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(o)); });
   proto.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
-    proto.classList.remove('open');
+    proto.classList.remove('open'); unlock(...ORDER); music.unlock();
     const to = b.dataset.go;
     if (to === 'puerta') return restart();
     reset(); base = { still: 'cenital', v: deskView() }; walkPos = 3;
