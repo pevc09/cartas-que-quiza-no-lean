@@ -2,3 +2,9 @@
 .claude/
 # El WAV se vuelve a generar con sonido/huayno_cusco.js
 sonido/*.wav
+# Fuentes de generación, fotos reales de referencia y versiones anteriores: no hacen falta para ver la web
+cuarto/generados/
+cuarto/fotos/
+cuarto/cuadros/
+cuarto/media/antes/
+cuarto/media/seq/

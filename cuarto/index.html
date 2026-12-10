@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cartas que quizá no lean — el cuarto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Homemade+Apple&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="media/puerta.webp">
+<style>
+  :root {
+    --night: #0a0705;
+    --paper: #efe5cf;
+    --ink: #2a2320;
+    --pen: #25305c;
+    --lamp: #f4e3bd;
+    --dim: 0;             /* cuánto se oscurece el cuarto en cada momento */
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--night); }
+  body {
+    color: var(--lamp);
+    font-family: "EB Garamond", Georgia, serif;
+    font-size: 18px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--lamp); outline-offset: 4px; }
+
+  /* ---------- El cuarto (siempre detrás) ---------- */
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage .clip { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  .grade { position: absolute; inset: 0; background: #1c130c; mix-blend-mode: multiply; opacity: var(--dim); transition: opacity 1.4s ease; }
+  .warm { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .3;
+    background: radial-gradient(100% 90% at 50% 52%, #fff0d2 0%, #d8ab78 62%, #7a5334 100%); }
+  .vignette { position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(125% 105% at 50% 46%, transparent 46%, rgba(6,4,3,.62) 100%); }
+
+  body[data-state="puerta"]     { --dim: 0; }
+  body[data-state="prologo"]    { --dim: .06; }
+  body[data-state="escritorio"] { --dim: .16; }
+  body[data-state="cierre"]     { --dim: .1; }
+  body[data-state="abriendo"]   { --dim: .04; }
+  body[data-state="carta"]      { --dim: .62; }
+  body[data-state="final"]      { --dim: .66; }
+
+  /* ---------- Capas por momento ---------- */
+  .layer { position: fixed; inset: 0; opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s linear .9s; }
+  body[data-state="puerta"] #door,
+  body[data-state="prologo"] #subs, body[data-state="cierre"] #subs,
+  body[data-state="escritorio"] #desk,
+  body[data-state="lectura"] #read, body[data-state="carta"] #hub,
+  body[data-state="final"] #end { opacity: 1; visibility: visible; transition: opacity .9s ease, visibility 0s; }
+
+  .top { position: fixed; left: 0; right: 0; top: 0; z-index: 30; display: flex; justify-content: space-between; align-items: center;
+    padding: max(16px, env(safe-area-inset-top)) clamp(16px, 3vw, 34px) 26px; pointer-events: none;
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: rgba(244,227,189,.9); text-shadow: 0 1px 8px rgba(0,0,0,.8);
+    background: linear-gradient(to bottom, rgba(6,4,3,.5), transparent); }
+  .top > * { pointer-events: auto; }
+  .top button { letter-spacing: inherit; text-transform: inherit; font-size: inherit; padding: 8px 0; opacity: .85; text-shadow: inherit; }
+  .top button:hover { opacity: 1; }
+
+  /* ---------- Puerta ---------- */
+  #door { display: grid; align-items: end; justify-items: center; text-align: center; padding: 24px 24px clamp(34px, 9vh, 96px);
+    background: linear-gradient(to top, rgba(6,4,3,.86), rgba(6,4,3,.35) 42%, transparent 70%); }
+  #door .in { max-width: 680px; }
+  #door .kicker { font-size: 12px; letter-spacing: .3em; text-transform: uppercase; opacity: .72; }
+  #door h1 { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 400;
+    font-size: clamp(38px, 6.6vw, 78px); line-height: 1.02; margin: .28em 0 .3em; text-wrap: balance; text-shadow: 0 2px 30px rgba(0,0,0,.7); }
+  #door p { font-size: clamp(17px, 2vw, 21px); opacity: .9; text-wrap: balance; text-shadow: 0 1px 14px rgba(0,0,0,.8); }
+  .btn { display: inline-block; margin-top: 1.5em; padding: 14px 30px; border: 1px solid rgba(244,227,189,.65); border-radius: 999px;
+    font-size: 13px; letter-spacing: .24em; text-transform: uppercase; background: rgba(10,7,5,.45); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    transition: background .3s, color .3s, transform .3s; }
+  .btn:hover { background: var(--lamp); color: var(--night); transform: translateY(-1px); }
+  #door small { display: block; margin-top: 1.1em; font-size: 13px; opacity: .62; font-style: italic; }
+
+  /* ---------- Voz escrita (prólogo y cierre) ---------- */
+  #subs { pointer-events: none; }
+  #subs::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
+    background: linear-gradient(to top, rgba(6,4,3,.88), rgba(6,4,3,.52) 42%, transparent); }
+  #subs .who { position: absolute; left: 0; right: 0; bottom: calc(clamp(74px, 12vh, 120px) + clamp(76px, 14vh, 130px) + 10px); text-align: center;
+    font-size: 11px; letter-spacing: .32em; text-transform: uppercase; opacity: .6; }
+  #line { position: absolute; left: 50%; bottom: clamp(74px, 12vh, 120px); transform: translateX(-50%);
+    width: min(860px, 88vw); min-height: clamp(76px, 14vh, 130px); display: grid; place-items: center; text-align: center;
+    font-family: "Cormorant Garamond", serif; font-style: italic; font-size: clamp(22px, 3vw, 36px); line-height: 1.24;
+    text-wrap: balance; text-shadow: 0 2px 18px rgba(0,0,0,.9); transition: opacity .45s ease, transform .45s ease; }
+  #line.out { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  #line.q { font-size: clamp(34px, 5.6vw, 68px); }
+  #skip { position: absolute; right: clamp(16px, 3vw, 34px); bottom: max(22px, env(safe-area-inset-bottom)); pointer-events: auto;
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase; opacity: .7; padding: 8px 0; }
+  #skip:hover { opacity: 1; }
+  #clock { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--lamp); opacity: .5; transform-origin: left; transform: scaleX(0); }
+
+  /* ---------- Escritorio, desde arriba: los sobres están en la foto ---------- */
+  #desk::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%;
+    background: linear-gradient(to bottom, rgba(6,4,3,.62), transparent); pointer-events: none; }
+  #desk .hint { position: absolute; left: 0; right: 0; top: clamp(62px, 11vh, 110px); text-align: center; padding: 0 18px;
+    font-family: "Cormorant Garamond", serif; font-style: italic; font-size: clamp(22px, 2.8vw, 32px);
+    text-shadow: 0 2px 16px rgba(0,0,0,.9); pointer-events: none; }
+  .hot { position: absolute; left: 0; top: 0; width: 10px; height: 10px; -webkit-tap-highlight-color: transparent; }
+  .hot:focus-visible { outline: none; }
+  .tag { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; pointer-events: none;
+    padding: 5px 13px; border-radius: 999px; background: rgba(12,8,5,.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--lamp); transition: opacity .4s ease, background .3s; }
+  .tag.on { background: rgba(244,227,189,.92); color: var(--night); }
+  #turn { position: absolute; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); text-align: center; padding: 0 18px;
+    opacity: 0; visibility: hidden; transition: opacity 1s ease .7s; }
+  #turn.on { opacity: 1; visibility: visible; }
+  #turn .btn { margin-top: 0; }
+
+  /* ---------- El video de la carta (al final de la lectura, cuando llegue) ---------- */
+  .film { position: relative; z-index: 1; aspect-ratio: 16 / 9; background: #0d0907 center / cover no-repeat; border-radius: 2px; overflow: hidden; color: var(--lamp);
+    box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .film iframe, .film video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  .rend .film { width: min(760px, 88vw); }
+
+  /* ---------- La lectura: la carta corre sobre su película; no se sale hasta el final ---------- */
+  .dusk { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: multiply; background: linear-gradient(to top, #f2a04c, #c4622a); }
+  .grain { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: overlay; transition: opacity 1.2s ease;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .warm { transition: opacity 1.2s ease; }
+  body[data-state="lectura"] .warm { opacity: 0; }
+  body[data-state="lectura"] .grain { opacity: .09; }
+  body[data-state="lectura"] .grade { transition: none; background: #0a0705; mix-blend-mode: normal; }
+  body[data-state="lectura"] #proto { display: none; }
+  #read { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; color: #f6ead0; outline: none; scrollbar-width: none; }
+  #read::-webkit-scrollbar { display: none; }
+  .rblk { position: relative; }
+  .ropen { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
+  .rk { font-size: 12px; letter-spacing: .42em; text-transform: uppercase; opacity: .78; color: var(--lamp); text-shadow: 0 1px 10px rgba(0,0,0,.8); }
+  .ropen h2 { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 400; font-size: clamp(46px, 9vw, 124px); line-height: 1; margin-top: 18px;
+    text-wrap: balance; text-shadow: 0 2px 40px rgba(0,0,0,.7); }
+  .rhint { position: absolute; left: 0; right: 0; bottom: clamp(26px, 8vh, 76px); font-size: 14px; letter-spacing: .2em; text-transform: uppercase; opacity: .78;
+    color: var(--lamp); transition: opacity .6s ease; text-shadow: 0 1px 10px rgba(0,0,0,.8); }
+  .rhint.off { opacity: 0; }
+  .rhint span { display: block; margin: 12px auto 0; width: 1px; height: 34px; background: linear-gradient(var(--lamp), transparent); animation: drip 1.9s ease-in-out infinite; }
+  @keyframes drip { 0%,100% { transform: translateY(-4px); opacity: .3; } 50% { transform: translateY(6px); opacity: 1; } }
+  .rtxt { display: flex; padding: 30vh clamp(22px, 8vw, 150px); }
+  .rtxt.l { justify-content: flex-start; }
+  .rtxt.r { justify-content: flex-end; }
+  .rtxt.c { justify-content: center; }
+  .rcol { width: min(31em, 100%); font-size: clamp(20px, 1.55vw, 25px); line-height: 1.6; }
+  @media (min-width: 900px) { .rtxt.l .rcol, .rtxt.r .rcol { width: min(27em, 42vw); } }
+  .rcol p { text-wrap: pretty; text-shadow: 0 1px 18px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.7); }
+  .rcol p + p { margin-top: 1.1em; }
+  .rcol .hand { font-family: "Homemade Apple", cursive; font-size: 1.02em; line-height: 1.7; color: var(--lamp); }
+  .rcol p + .hand { margin-top: .9em; }
+  .rtxt.c .hand { text-align: center; font-size: 1.3em; }
+  .rtxt.big .rcol { width: min(22em, 100%); font-size: clamp(28px, 3.5vw, 54px); }
+  .rtxt.big .rcol p { font-family: "Cormorant Garamond", serif; font-style: italic; line-height: 1.16; text-align: center; text-wrap: balance; }
+  .rgap { height: calc(var(--h) * 1vh); }
+  .rcap { position: absolute; left: 0; right: 0; top: var(--y); text-align: center; padding: 9vh clamp(22px, 12vw, 240px);
+    font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 500; font-size: clamp(25px, 2.9vw, 42px); line-height: 1.2; text-wrap: balance;
+    text-shadow: 0 0 26px rgba(0,0,0,.95), 0 0 10px rgba(0,0,0,.7), 0 1px 3px rgba(0,0,0,.9);
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(10,7,5,.52) 0%, rgba(10,7,5,.3) 42%, rgba(10,7,5,.1) 72%, transparent 100%); }
+  .rs { opacity: 0; filter: blur(5px); transition: opacity 1.1s ease, filter 1.1s ease; }
+  .rin .rs { opacity: 1; filter: none; }
+  .rend { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; justify-items: center; text-align: center; gap: 20px; padding: 24px; }
+  .rend .rfin { font-family: "Cormorant Garamond", serif; font-style: italic; font-size: clamp(30px, 5vw, 56px); line-height: 1.1; text-shadow: 0 2px 24px rgba(0,0,0,.8); }
+  .rend .btn { margin-top: .6em; }
+  /* ---------- La carta abierta: su video y el botón para leerla ---------- */
+  #hub { display: flex; align-items: center; justify-content: center; padding: clamp(64px, 9vh, 96px) 18px max(34px, env(safe-area-inset-bottom)); overflow-y: auto; text-align: center; color: var(--lamp); }
+  .hubIn { width: min(720px, 100%); margin: auto; }
+  #hub h2 { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 400; font-size: clamp(38px, 6.4vw, 72px); line-height: 1; margin: 12px 0 clamp(16px, 3vh, 28px); text-shadow: 0 2px 26px rgba(0,0,0,.85); }
+  #hub .film { width: 100%; box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(244,227,189,.16); }
+  #hub .soon { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: radial-gradient(ellipse at 50% 40%, #2a1d12, #0d0907 75%); }
+  #hub .soon i { width: 62px; height: 62px; border-radius: 50%; border: 1px solid rgba(244,227,189,.6); position: relative; }
+  #hub .soon i::after { content: ""; position: absolute; left: 25px; top: 19px; border: 11px solid transparent; border-left: 17px solid var(--lamp); border-right: 0; }
+  #hub .soon p { font-family: "Cormorant Garamond", serif; font-style: italic; font-size: clamp(18px, 2.6vw, 24px); }
+  #hub .soon small { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; opacity: .6; }
+  .hubBtns { display: flex; flex-wrap: wrap; gap: 12px 16px; justify-content: center; margin-top: clamp(18px, 3.2vh, 30px); }
+  .hubBtns .btn { margin-top: 0; }
+  .btn.solid { background: var(--lamp); color: var(--night); }
+  .btn.solid:hover { background: #fff3d6; }
+  body[data-state="carta"] #proto, body[data-state="abriendo"] #proto { display: none; }
+  .rbar { position: fixed; z-index: 31; left: 0; bottom: 0; height: 2px; width: 100%; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+  body[data-state="lectura"] .rbar { opacity: 1; }
+  .rbar i { display: block; height: 100%; background: var(--lamp); opacity: .55; transform-origin: 0 50%; transform: scaleX(0); }
+
+  /* ---------- Final ---------- */
+  #end { display: grid; place-items: center; text-align: center; padding: 24px; }
+  #end .in { max-width: 720px; }
+  #end h2 { font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 400; font-size: clamp(44px, 8vw, 96px); line-height: 1; text-shadow: 0 2px 30px rgba(0,0,0,.8); }
+  #end p { margin-top: 1.2em; font-size: clamp(18px, 2.2vw, 23px); text-wrap: balance; opacity: .94; text-shadow: 0 1px 14px rgba(0,0,0,.9); }
+
+  /* ---------- Guía del prototipo ---------- */
+  #proto { position: fixed; left: clamp(12px, 2.4vw, 28px); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 40; font-size: 13px; }
+  #proto > button { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; padding: 8px 0; text-shadow: 0 1px 8px rgba(0,0,0,.9); }
+  #proto > button:hover { opacity: 1; }
+  #proto .panel { display: none; position: absolute; left: 0; bottom: 38px; width: min(360px, 86vw); padding: 16px 18px; border-radius: 6px;
+    background: rgba(14,10,7,.95); border: 1px solid rgba(244,227,189,.22); line-height: 1.42; }
+  #proto.open .panel { display: block; }
+  #proto .panel b { font-weight: 500; color: #fff3d6; }
+  #proto .panel ul { padding-left: 1.1em; margin: .4em 0 .8em; }
+  #proto .panel .go { display: flex; gap: 8px; flex-wrap: wrap; }
+  #proto .panel .go button { border: 1px solid rgba(244,227,189,.4); border-radius: 999px; padding: 5px 12px; font-size: 12px; }
+  #proto .panel .go button:hover { background: var(--lamp); color: var(--night); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .layer, #line { transition-duration: .01s !important; }
+    .rhint span { animation: none; }
+    .rs { transition: opacity .3s linear; filter: none; }
+  }
+</style>
+</head>
+<body data-state="puerta">
+
+<div class="stage" aria-hidden="true">
+  <canvas id="cv"></canvas>
+  <div class="warm"></div>
+  <div class="dusk" id="dusk"></div>
+  <div class="grain"></div>
+  <div class="grade"></div>
+  <div class="vignette"></div>
+</div>
+
+<header class="top">
+  <span>Cartas que quizá no lean</span>
+  <button id="sound" type="button" aria-pressed="true">Sonido: sí</button>
+</header>
+
+<!-- 1 · La puerta -->
+<section class="layer" id="door">
+  <div class="in">
+    <p class="kicker">Un cuarto en Lima · de noche</p>
+    <h1>Cartas que quizá no&nbsp;lean</h1>
+    <p>Detrás de esta puerta se escribieron. Hay dos sobres en el escritorio.</p>
+    <button class="btn" id="enter" type="button">Abrir la puerta</button>
+    <small>Mejor con sonido.</small>
+  </div>
+</section>
+
+<!-- 2 y 6 · La voz (prólogo y cierre) -->
+<section class="layer" id="subs" aria-live="polite">
+  <p class="who" id="who">Prólogo</p>
+  <p id="line" class="out"></p>
+  <button id="skip" type="button">Saltar</button>
+  <i id="clock"></i>
+</section>
+
+<!-- 3 · El escritorio visto desde arriba -->
+<section class="layer" id="desk">
+  <p class="hint" id="hint">Elige un sobre.</p>
+  <button class="hot" type="button" data-k="cusco" aria-label="Abrir la carta: Querido Cusco"></button>
+  <button class="hot" type="button" data-k="lima" aria-label="Abrir la carta: Querida Lima"></button>
+  <span class="tag" data-k="cusco" aria-hidden="true">Carta I · abrir</span>
+  <span class="tag" data-k="lima" aria-hidden="true">Carta II · abrir</span>
+  <div id="turn">
+    <button class="btn" id="toEnd" type="button">Levantar la vista</button>
+  </div>
+</section>
+
+<!-- 4 · La lectura: la carta escrita, sobre su película, con su música. Solo se sale al terminarla. -->
+<section class="layer" id="read" tabindex="-1" aria-label="La carta"><div id="readIn"></div></section>
+<div class="rbar" aria-hidden="true"><i id="rbar"></i></div>
+<!-- 4b · La carta abierta: su video, y el botón para leerla -->
+<section class="layer" id="hub" aria-label="La carta abierta">
+  <div class="hubIn">
+    <p class="rk" id="hubN">Carta I</p>
+    <h2 id="hubT">Querido Cusco</h2>
+    <div class="film" id="hubFilm"></div>
+    <div class="hubBtns">
+      <button class="btn solid" id="hubRead" type="button">Leer la carta</button>
+      <button class="btn" id="hubClose" type="button">Guardar la carta</button>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Final -->
+<section class="layer" id="end">
+  <div class="in">
+    <h2>¿Valió la pena?</h2>
+    <p>Todavía no tengo una respuesta limpia. Pero ya no tengo miedo de hacerme la pregunta. Y eso, por lo menos, sí valió la pena.</p>
+    <button class="btn" id="again" type="button">Volver a la puerta</button>
+  </div>
+</section>
+
+<aside id="proto">
+  <div class="panel">
+    <p><b>Esto es un prototipo del recorrido.</b></p>
+    <ul>
+      <li>El cuarto es el real: los recorridos de cámara salen de las fotos que enviaron.</li>
+      <li>La puerta y los sobres sobre el escritorio son imágenes generadas; se pueden cambiar por fotos reales.</li>
+      <li>Faltan los audios del prólogo y del cierre: por ahora el texto del guion avanza solo.</li>
+      <li>Falta el video de cada carta: hay un hueco donde irá.</li>
+      <li>Al tocar un sobre se abre directo la carta escrita; el fondo avanza con el scroll y se sale al terminarla.</li>
+    </ul>
+    <div class="go">
+      <button type="button" data-go="puerta">Puerta</button>
+      <button type="button" data-go="escritorio">Sobres</button>
+      <button type="button" data-go="cierre">Cierre</button>
+    </div>
+  </div>
+  <button type="button" id="protoBtn" aria-expanded="false">Guía del prototipo</button>
+</aside>
+
+<script>
+(() => {
+  /* ============ Lo que se reemplaza cuando lleguen los archivos ============ */
+  const CONFIG = {
+    prologo: { audio: 'media/audio/prologo.mp3', dur: 60 },   // dur: segundos de respaldo si aún no hay audio
+    cierre:  { audio: 'media/audio/cierre.mp3',  dur: 70 },
+    cartas: {
+      cusco: {
+        n: 'Carta I', titulo: 'Querido Cusco', video: '',
+      },
+      lima: {
+        n: 'Carta II', titulo: 'Querida Lima', video: '',
+      },
+    },
+  };
+  const qs = new URLSearchParams(location.search);
+  if (+qs.get('dur') > 0) CONFIG.prologo.dur = CONFIG.cierre.dur = +qs.get('dur');   // ?dur=12 para revisar rápido
+
+  const PROLOGO = [
+    'Dicen que para contar una historia hay que tener una.',
+    'Yo llegué aquí con una maleta y la certeza de que lo mío no era nada que valiera la pena decir.',
+    'Cuando alguien me preguntaba «¿y tú qué cuentas?», yo contaba lo de otros, o me quedaba en silencio.',
+    'Hoy voy a intentar otra cosa. Voy a escribir cartas.',
+    'Porque a una cámara le explico, y a una carta le hablo.',
+    'Son cartas que no sé si alguien las va a leer. Una ciudad no lee. Mi abuela no lee castellano.',
+    'Y la persona a la que va una de ellas ya no existe: soy yo, antes de irme.',
+    'Pero si al final de estas cartas hay algo que se parezca a una historia, quiero responder una pregunta que no me deja en paz.',
+    '¿Valió la pena irme?',
+    'Estas cartas son mi forma de intentar responderla.',
+  ];
+  const CIERRE = [
+    'Querido yo de antes de irme: te tengo que contar algo.',
+    'Pensé que no tenía nada que contar. No hubo tragedia, no hubo hazaña. Hubo años de mudarme por dentro.',
+    'Pensaba que una historia necesitaba tragedia o hazaña. Pero una historia es alguien que pierde algo y sigue.',
+    'Yo perdí el acento, el nombre de la abuela en voz alta, cumpleaños que vi en fotos, a esa persona, la versión de mí que pensaba llegar a ser alguien aquí.',
+    'Y solo seguí.',
+    'Nadie me quitó la historia. Me enseñaron a creer que no valía la pena tanto esfuerzo, y yo lo creí tan bien que lo repetí solo.',
+    'No te digo que no te vayas. Te digo que no te creas el cuento de que lo tuyo no vale.',
+    'Cusco: la primera vez que me fui, sentí que te pedía permiso. Ya no te escribo para pedirlo. Te escribo para decirte que sigo aquí, aunque esté lejos.',
+    'Lima: llegué esperando que alguien me enseñara tu casa. Tardé en entender que la tenía que recorrer yo.',
+    'No te perdono todo, pero tampoco puedo decir que no me diste nada.',
+    'Sé que cargo dos lugares como quien carga dos idiomas.',
+    'Llegué a Lima pensando que no tenía nada que contar. Y resulta que estas cartas eran la historia.',
+  ];
+
+  /* ============ Las cartas para leer (guion actual) ============
+     Cada parte es una escena: un clip de 96 fotogramas que avanza con el scroll. Cada bloque dice qué tramo recorre
+     mientras cruza el centro de la pantalla (f: desde, hasta), cuánto se oscurece la imagen para leer (veil) y cuánto
+     suena la música ahí (vol; si no lo dice, hereda el de la parte).
+     t: 'l' | 'r' | 'c' columna de texto · 'big' frase grande · 'gap' solo imagen (h: alto en % de pantalla; caps: frases
+     sueltas a cierta altura) · 'open' título · 'end' final con el botón de cerrar. Un párrafo que empieza con «~» va a mano.
+     En escenas: cx / cy = punto del fotograma que se conserva al recortar; cxP = lo mismo en pantallas verticales. */
+  const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const LECTURA = {
+    cusco: {
+      dir: '../umbral/media/cusco', musica: '../umbral/media/audio/querido-cusco.mp3',
+      escenas: {
+        pan:     { cx: .5, cxP: .47, cy: .5 },
+        mercado: { cx: .5, cxP: .72, cy: 1 },
+        // la cámara se acerca y dejaría ver el perfil de la abuela: el encuadre baja hacia la olla para que el rostro quede fuera
+        abuela:  { view: (f, portrait) => { const t = sm((f - 10) / 18); return { z: 1 + .44 * t, cx: portrait ? .44 + .18 * t : .5 + .1 * t, cy: .5 + .5 * t }; } },
+        maleta:  { cx: .5, cxP: .34, cy: .55 },
+        bus:     { cx: .5, cxP: .62, cy: .5 },
+      },
+      partes: [
+        ['pan', 1, [
+          { t: 'open', f: [0, 4], veil: .42 },
+          { t: 'r', f: [4, 14], veil: .64, p: ['~Querido Cusco:', 'Los que vienen de afuera te conocen por la plaza, las piedras y tu opacante maravilla. Yo te conozco por tus calles llenas de vida y colores, por las que subía todas las mañanas con las manos en los bolsillos y el aliento hecho humo. Por las combis que me dejaban en mi paradero si el cobrador se acordaba de gritar. Por el frío que se quedaba dentro del cuarto aunque afuera ya hubiera sol.'] },
+          { t: 'r', f: [14, 24], veil: .64, p: ['En ti yo no tenía que explicarme. Sabían de quién era hijo, qué comía, cómo hablaba. Las calles tenían mi nombre sin decirlo.'] },
+          { t: 'r', f: [24, 34], veil: .58, p: ['Recuerdo el canto de los niños entonando tu himno por las mañanas, y el pan tibio de Oropesa en una bolsa de tela.'] },
+          { t: 'gap', h: 130, f: [34, 95] },
+        ]],
+        ['mercado', .9, [
+          { t: 'l', f: [0, 8], veil: .62, p: ['Y el mercado San Pedro, con mi mamá de manos mojadas diciendo', '~«espera un ratito».'] },
+          // el ratito: mucho scroll para pocos fotogramas. La tarde pasa mientras esperas.
+          { t: 'gap', h: 300, f: [8, 88], dusk: [0, 1], caps: [[22, 'Ese ratito duraba toda la tarde,'], [62, 'y yo no me quejaba.']] },
+          { t: 'l', f: [88, 95], veil: .66, dusk: [1, 0], p: ['Me acuerdo de las fiestas del barrio, el chiriuchu en Corpus, el lunes del Señor de los Temblores, que no salían en ninguna guía y para nosotros eran el año entero.'] },
+        ]],
+        ['abuela', .4, [
+          { t: 'l', f: [0, 12], veil: .6, vol: .5, p: ['Y de las tardes en que el granizo sonaba en los tejados de las casas.'] },
+          { t: 'gap', h: 150, f: [12, 56], vol: .12 },
+          { t: 'l', f: [56, 66], veil: .62, p: ['Mi abuela hablaba en quechua cuando quería decirnos lo importante. A mí me hablaba en castellano, para que me fuera bien. Yo entendía las dos cosas y no sabía que eso era un regalo.'] },
+          { t: 'l', f: [66, 76], veil: .58, p: ['No sabía que eso era tener historia.'] },
+          { t: 'big', f: [76, 90], veil: .46, vol: .1, p: ['Pero te tengo que decir la otra parte, Cusco, porque si no esta carta sería una postal.'] },
+          { t: 'c', f: [90, 95], veil: .74, vol: .06, p: ['Que todos me conocieran también quería decir que todos sabían lo que yo iba a ser. Nadie me echó. Simplemente no había puerta por donde entrar. Tú me diste todo, Cusco, menos espacio para ser otra cosa.', 'La palabra es «oportunidades», pero la palabra es pequeña. Lo que había eran carreras como administración, medicina, cosas más relacionadas a mis padres, que no sentía que me representaban; un trabajo que pagaba menos de lo que costaba vivir; y un «ve a probar suerte» que mi familia dijo con la boca y negó con los ojos.'] },
+          { t: 'c', f: [95, 95], veil: .76, vol: .06, p: ['Y lo más difícil de decir es que ni siquiera sabía del todo qué quería. Sabía lo que no quería: la vida que me tenían servida. Quería un lugar donde nadie supiera de antemano lo que yo iba a ser, y donde equivocarme no fuera noticia de barrio.'] },
+          { t: 'c', f: [95, 95], veil: .78, vol: .08, p: ['Entonces apareció la idea de Lima, con una compañía que conocí en una cafetería vacía, con música tranquila de fondo y un café esperando en una mesa. Yo tenía que mudarme por mis estudios y recuerdo que esa persona dijo: «yo también planeo estudiar allá». Su instituto y el mío quedaban cerca. Yo buscaría el espacio.', 'Y esa persona, que era de Lima, me prometió algo que guardé como se guarda un boleto:', '~«yo te muestro la ciudad»,', 'me decía con una sonrisa.'] },
+        ]],
+        ['maleta', .45, [
+          { t: 'r', f: [0, 8], veil: .66, vol: .3, p: ['Mi familia dijo que tal vez todo iba demasiado rápido. Mi mamá preguntó dos veces si esa persona conocía bien Lima, y las dos veces respondí que sí, con orgullo.'] },
+          { t: 'gap', h: 130, f: [8, 46] },
+          { t: 'r', f: [46, 56], veil: .6, p: ['La noche antes de irme, mi mamá puso en mi maleta lo que cabía de la casa: una manta que olía a humo de leña, que mi padre apreciaba bastante, es lo que más recuerdo.'] },
+          { t: 'gap', h: 90, f: [56, 84] },
+          { t: 'r', f: [84, 90], veil: .6, p: ['Mi abuela no dijo nada. Me calentó las manos entre las suyas.'] },
+          { t: 'c', f: [90, 95], veil: .76, vol: .3, p: ['Y a ustedes, mi familia, que también son Cusco: me preguntan si estoy bien y digo que sí. Es una respuesta corta para una cosa larga de explicar. Nunca les dije que algunas noches repasaba sus voces en los audios del celular, sin prender la luz. Les di la versión limpia, igual que después haría con mi acento. Yo creía que callar era protegerlos. Hoy sospecho que también me protegía a mí.'] },
+          { t: 'c', f: [95, 95], veil: .76, vol: .3, p: ['Y esperaba bastante, aunque me costaba decirlo en voz alta: una ciudad grande como una promesa, un instituto donde nadie supiera de quién era hijo, un trabajo que no fuera el de mis padres, calles que no me conocieran para poder ser otra persona. Esperaba, sobre todo, ser en un año quien en Cusco no tenía dónde ser.'] },
+        ]],
+        ['bus', .9, [
+          { t: 'big', f: [0, 10], veil: .5, vol: .6, p: ['Cusco, me fui sabiendo que irse es una forma de quedarse en el recuerdo de los que no se van.'] },
+          { t: 'gap', h: 170, f: [10, 78] },
+          { t: 'l', f: [78, 90], veil: .62, vol: .5, p: ['Necesito que me digas una cosa: si me dejaste ir porque creíste en mí, o porque ya sabías que no había lugar para lo que yo quería. Te dejo esta pregunta, porque todavía no sé contestarla.'] },
+          { t: 'big', f: [90, 95], veil: .5, vol: .35, p: ['¿Valió la pena dejarte?'] },
+        ]],
+        // el regreso: las mismas calles, recorridas al revés
+        ['pan', .5, [
+          { t: 'r', f: [95, 84], veil: .66, p: ['Intento responderla con lo que pasó cuando volví: ya nada estaba en su lugar, y yo tampoco. La calle me parecía más pequeña. La tienda que frecuentaba con mi casera ya no estaba. La gente me miraba con cariño y con una pregunta: si todo iba bien, si estaba todo bien con esa persona. Yo callaba o mentía.'] },
+          { t: 'gap', h: 90, f: [84, 62] },
+          { t: 'r', f: [62, 52], veil: .66, p: ['Mi padre me dijo: «ya hablas como limeño». Una amiga del colegio me dijo: «ya te creíste, ya tienes ese acento pituco». Allá me dicen que soy de provincia. En Lima practiqué para que no me reconocieran, y lo logré tan bien que en Cusco tampoco.'] },
+          { t: 'big', f: [52, 44], veil: .5, vol: .2, p: ['Fue el lugar más solo de toda esta historia: no ser de ningún lado.'] },
+        ]],
+        ['abuela', .4, [
+          { t: 'l', f: [95, 86], veil: .62, p: ['Hasta que mi abuela me tomó la mano y me preguntó en quechua si estaba bien.', '~«Allillanmi»,', 'le dije.'] },
+          { t: 'gap', h: 110, f: [86, 62], vol: .15 },
+          { t: 'l', f: [62, 54], veil: .62, p: ['Fue la primera vez en años que contesté sin acento. Ahí entendí que no había perdido nada: lo había guardado tan al fondo que solo salía cuando alguien me hablaba en mi idioma.'] },
+          { t: 'big', f: [54, 46], veil: .56, vol: .55, p: ['Cusco, volví y me reconociste a medias. Yo también. Todavía no tengo la respuesta, pero sí sé que no te perdí del todo. Por eso te escribo.'] },
+          { t: 'end', f: [46, 42], veil: .78, vol: .35 },
+        ]],
+      ],
+    },
+    lima: {
+      dir: 'media/lima', musica: 'media/audio/querida-lima.mp3',
+      escenas: {
+        gris:      { cx: .5, cxP: .5, cy: .5 },
+        cena:      { cx: .5, cxP: .5, cy: .55 },
+        avenida:   { cx: .5, cxP: .47, cy: .6 },
+        emoliente: { cx: .42, cxP: .66, cy: .5 },
+        mar:       { cx: .5, cxP: .6, cy: .45 },
+      },
+      partes: [
+        ['gris', .8, [
+          { t: 'open', f: [0, 4], veil: .42 },
+          { t: 'l', f: [4, 14], veil: .64, p: ['~Querida Lima:', 'A ti llegué con alguien, y eso era lo que me hacía creer que no iba a estar solo. Esa persona era de aquí. Eras su casa, no la mía. Yo daba por hecho que me enseñaría la ciudad como quien enseña su casa. Pero esta carta es para ti, no para esa persona, porque con el tiempo entendí que a quien más le esperé algo fue a ti.'] },
+          { t: 'l', f: [14, 24], veil: .66, p: ['El departamento lo conseguí yo: un lugar pequeño y frío, pero suficiente para los dos. Lo pagué con lo mínimo que logré juntar trabajando hasta tarde. Las primeras semanas todo estuvo por empezar. «Este fin de semana te llevo a conocer una parte de la ciudad», me decía esa persona; «apenas me libere de esto», «apenas termine aquello».'] },
+          { t: 'gap', h: 120, f: [24, 52] },
+          { t: 'l', f: [52, 62], veil: .64, p: ['Y tú, Lima, tampoco me esperaste. La primera vez que pisé el instituto, te encargaste de que llegara dos horas tarde: tus calles saturadas y tus semáforos que nunca cambian son de tus costumbres más memorables. Aprendí que en ti el tiempo no se mide en minutos, sino en cuánto resistes de pie.'] },
+          { t: 'l', f: [62, 72], veil: .64, p: ['Me recibiste con un cielo gris que no se rompe y una humedad que se mete en los huesos, a mí, que venía del frío seco y del sol de la altura.'] },
+          { t: 'big', f: [72, 84], veil: .5, vol: .5, p: ['Me prometiste grande, y me diste distancia: todo estaba lejos, y lo lejos cobraba pasaje.'] },
+          { t: 'r', f: [84, 95], veil: .66, p: ['Aprendí dos rutas. Del departamento al instituto, y del instituto al departamento. Las memoricé como se memoriza una oración. Todo lo demás de ti era un mapa en blanco, y yo no quería mancharlo con mi miedo a equivocarme.'] },
+        ]],
+        ['cena', .3, [
+          { t: 'r', f: [0, 8], veil: .66, p: ['Esa persona salía con sus amigos, con su familia, de fiesta, con la gente que sí conocía el camino a todas partes. Y yo me quedaba esperando a que dijera «vamos, te quiero mostrar cómo funciona todo». Nadie lo dijo.'] },
+          { t: 'r', f: [8, 16], veil: .62, p: ['Hubo un sábado que recuerdo entero: preparé la cena para los dos y me senté a esperar. A las nueve llegó un mensaje:', '~«ya voy, me demoro un ratito».'] },
+          // el otro ratito: el que no termina
+          { t: 'gap', h: 380, f: [16, 84], vol: .1, caps: [[10, 'Conozco ese ratito,'], [32, 'y no es el de mi mamá en el mercado:'], [55, 'es el que no termina.'], [80, 'Cené solo, mirando el plato tapado.']] },
+          { t: 'r', f: [84, 90], veil: .68, vol: .08, p: ['A las tres de la mañana escuché la llave. Cerré los ojos y fingí dormir, porque no tenía fuerzas ni para preguntar ni para escuchar la respuesta.'] },
+          { t: 'c', f: [90, 95], veil: .76, vol: .1, p: ['Lo que no le dije a nadie es que no era solo tristeza. Era miedo. Miedo a perderme, a no saber volver, a que mi forma de hablar me delatara antes de que yo supiera quién iba a ser aquí. Así que me quedé adentro y le puse otro nombre: lo llamé prudencia.'] },
+        ]],
+        ['avenida', .5, [
+          { t: 'l', f: [0, 10], veil: .64, p: ['Un domingo me decidí. Abrí el mapa del celular y escogí un lugar cualquiera, solo para ir. A los veinte minutos, el paisaje ya no se parecía al mapa. Me bajé en una avenida enorme, con carros que no esperaban a nadie, y busqué a quién preguntar.'] },
+          { t: 'gap', h: 110, f: [10, 40] },
+          { t: 'l', f: [40, 50], veil: .66, p: ['Pasaron tres personas. Con cada una ensayé la frase en mi cabeza, y con cada una me eché atrás: me imaginé el «ah, se nota». Volví al paradero que ya conocía. Llegué a la puerta con el corazón en la boca, como quien vuelve de una guerra que no ocurrió.'] },
+          { t: 'l', f: [50, 58], veil: .66, p: ['Esa vez no me falló nadie más que tú, Lima: tu avenida no esperó, tus carros no frenaron, tu gente pasó de largo.'] },
+          { t: 'big', f: [58, 68], veil: .5, vol: .15, p: ['Ese domingo no existió.'] },
+          { t: 'c', f: [68, 76], veil: .76, vol: .2, p: ['Te debo una confesión, Lima. Yo sí esperaba algo de ti. Esperaba ser, en un año, la persona que en Cusco no tenía dónde ser. Uno no abandona un sueño de golpe: lo va achicando para que entre en el pasaje, en el alquiler, en las horas que quedan después del trabajo. Un día me di cuenta de que ya no pensaba en lo que quería ser, sino en lo que me alcanzaba. Tú me lo fuiste postergando sin decirme que no.'] },
+          { t: 'c', f: [76, 84], veil: .76, vol: .2, p: ['Con el tiempo, eso fue lo que se quebró. Esa persona se fue a casa de su familia, con su ropa en dos bolsas. Yo me quedé con el departamento, con el alquiler y con las dos rutas que sí me sabía. Pero fíjate: aun entonces, tú estabas en medio de todo. Era a ti a quien yo esperaba.'] },
+          { t: 'c', f: [84, 90], veil: .72, vol: .25, p: ['Lima, ¿por qué pensé que tú me ibas a dar esa posibilidad? ¿Qué me prometiste realmente? ¿O fui yo el que te inventó esa promesa? Necesito que me contestes con algo más que tráfico.'] },
+          { t: 'big', f: [90, 95], veil: .5, vol: .3, p: ['¿Valió la pena llegar a ti?'] },
+        ]],
+        ['emoliente', .7, [
+          { t: 'r', f: [0, 10], veil: .64, vol: .5, p: ['Intento responderte con lo que vino después. Cuando ya no había nadie a quién esperar, aprendí rutas. Aprendí a cocinar para una sola persona. A veces preparo la sopa de mi mamá. No me sale igual. Me falta el mercado, me falta alguien que diga «prueba, prueba».'] },
+          { t: 'gap', h: 110, f: [10, 40] },
+          { t: 'r', f: [40, 52], veil: .64, p: ['Un domingo, meses después, volví a tomar un bus sin mapa. Me bajé en una avenida que no conocía y me acerqué a una señora que vendía emoliente. Le pregunté cómo llegar, con mi acento, el de siempre, sin ensayarlo.'] },
+          { t: 'r', f: [52, 64], veil: .62, p: ['Me lo explicó con las manos: dos cuadras, doblar donde estaba el banco. No dijo «ah, se nota». Dijo', '~«con cuidado en la pista».'] },
+          { t: 'gap', h: 90, f: [64, 84] },
+          { t: 'big', f: [84, 95], veil: .48, p: ['Fue la primera vez que la ciudad me pareció un lugar y no un examen.'] },
+        ]],
+        ['mar', .9, [
+          { t: 'l', f: [0, 10], veil: .64, vol: .6, p: ['Aquí aprendí a corregirme. Cuando me dijeron «ah, se nota», me descubrí practicando frente al espejo. Cambié cómo decía de dónde era: primero «cerca de Cusco», después «del sur», después casi nada. Dejé de decir el nombre de mi abuela en voz alta.'] },
+          { t: 'l', f: [10, 20], veil: .62, p: ['Pero hubo una persona que, la primera vez que dije «alalau» en pleno invierno limeño, no se rió. Me preguntó qué significaba.'] },
+          { t: 'gap', h: 200, f: [20, 66], caps: [[28, 'Y te debo el mar,'], [62, 'que no conocía tanto hasta que llegué a vivir aquí, y ahora vivo a pasos de él.']] },
+          { t: 'l', f: [66, 76], veil: .64, p: ['Lima, llegué esperando que alguien me enseñara tu casa… y me quedé solo con las llaves. La primera vez te escribí con rencor, pero ahora dime:'] },
+          { t: 'big', f: [76, 88], veil: .5, p: ['¿Se puede vivir en ti sin dejar de ser de donde soy?'] },
+          { t: 'c', f: [88, 93], veil: .6, vol: .7, p: ['~Todavía estoy averiguándolo.'] },
+          { t: 'end', f: [93, 95], veil: .78, vol: .35 },
+        ]],
+      ],
+    },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const body = document.body;
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canHover = matchMedia('(hover: hover)').matches;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+  const ease = (t) => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? 1 : ms));
+
+  /* ============ Imágenes: fotos fijas y recorridos de cámara (secuencias de fotogramas) ============ */
+  const IM = {};
+  for (const [n, src] of Object.entries({
+    puerta: 'media/puerta.webp', cenital: 'media/cenital.webp', abiertos: 'media/cenital-abiertos.webp',
+    cenitalV: 'media/cenital-v.webp', abiertosV: 'media/cenital-abiertos-v.webp', espejo: 'media/espejo.webp',
+  })) { const im = new Image(); im.decoding = 'async'; im.src = src; IM[n] = im; }
+  const okIm = (m) => !!m && (m.tagName === 'VIDEO' ? m.readyState >= 2 : m.complete && m.naturalWidth > 0);
+
+  // c1 puerta→cuarto · c2 cuarto→escritorio · c3 escritorio→sobres desde arriba · c4 sobres→espejo
+  // Los recorridos son video (1080p) que se dibuja en el lienzo: movimiento real, sin fotogramas comprimidos uno por uno.
+  const N = 96, ORDER = ['c1', 'c2', 'c3', 'c4'];                                         // N: fotogramas por escena en la lectura
+  const SOBRE = ['ab_cusco', 'ci_cusco', 'ab_lima', 'ci_lima'];                           // el sobre se abre y sale la hoja · la hoja vuelve y se cierra
+  const VID = {};
+  for (const k of [...ORDER, ...SOBRE]) {
+    const v = document.createElement('video');
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    v.preload = k === 'c1' ? 'auto' : 'metadata'; v.className = 'clip'; v.src = `media/clips/${k.replace('ab_', 'abre-').replace('ci_', 'cierra-')}.mp4`;
+    document.querySelector('.stage').appendChild(v); VID[k] = v;
+  }
+  const warm = (k) => { const v = VID[k]; if (v.preload !== 'auto') { v.preload = 'auto'; if (v.readyState < 2) v.load(); } };
+  const ready = (k) => new Promise((r) => {
+    const v = VID[k]; warm(k); if (v.readyState >= 3) return r();
+    const done = () => { v.removeEventListener('canplay', done); r(); }; v.addEventListener('canplay', done); setTimeout(done, 9000);
+  });
+  const PAN = { c1: [.5, .44], c2: [.44, .5], c3: [.5, .5], c4: [.5, .555], ab_cusco: [.5, .5], ci_cusco: [.5, .5], ab_lima: [.5, .5], ci_lima: [.5, .5] };   // en vertical: qué parte del encuadre se sigue
+  const before = { c1: () => IM.puerta, c2: () => VID.c1, c3: () => VID.c2, c4: () => IM.cenital };
+  // Lleva un recorrido a la posición p (0–1). d = segundos que debe durar entero: el video corre a esa velocidad, constante.
+  function drive(k, p, d) {
+    const v = VID[k], D = v.duration; if (!D || !isFinite(D)) return p;
+    if (p <= 0) { if (!v.paused) v.pause(); if (v.currentTime > .05) { if (v.seekable.length) v.currentTime = 0; else v.load(); } return 0; }   // sin búsqueda (servidor simple): se recarga
+    if (p >= 1 || reduced) {
+      if (!v.paused && !v.ended && D - v.currentTime < 3) return 1;                              // le falta poco: que termine solo, a su ritmo
+      if (!v.ended && v.currentTime < D - .08) {
+        if (v.seekable.length) { v.pause(); v.currentTime = D - .04; }
+        else { v.playbackRate = 4; if (v.paused) { const pr = v.play(); if (pr) pr.catch(() => {}); } }   // sin búsqueda: termina rápido
+      }
+      return 1;
+    }
+    const target = p * D, err = target - v.currentTime;
+    if (v._still) { if (Math.abs(err) > .1 && v.seekable.length) v.currentTime = target; return p; }           // si el equipo no deja reproducir, avanza a saltos
+    if (Math.abs(err) > 3 && v.seekable.length) v.currentTime = target;                    // solo si se quedó muy atrás (pestaña en segundo plano)
+    const r = clamp(D / Math.max(.5, d), .5, 4); if (Math.abs(v.playbackRate - r) > .01) v.playbackRate = r;   // ritmo constante: sin acelerones
+    if (v.paused && !v.ended) { const pr = v.play(); if (pr) pr.catch(() => { v._still = true; }); }
+    return p;
+  }
+  const halt = () => [...ORDER, ...SOBRE].forEach((k) => VID[k].pause());
+  // Reproduce un clip entero, a su ritmo, y avisa cuando termina.
+  const playClip = (v, rate = 1) => new Promise((r) => {
+    let fin = false; const done = () => { if (fin) return; fin = true; v.removeEventListener('ended', done); r(); };
+    v.addEventListener('ended', done); v.playbackRate = rate;
+    setTimeout(done, ((v.duration || 8) / rate + 2.5) * 1000);
+    const pr = v.play(); if (pr) pr.catch(done);
+  });
+  const rewind = (v) => { v.pause(); try { if (v.currentTime > .01) v.currentTime = 0; } catch (e) {} };
+
+  // Dónde está cada sobre dentro de la foto cenital (0–1). h: foto cuadrada (el centro es el encuadre 16:9 del recorrido)
+  // · v: foto vertical para celular.
+  const GEO = {
+    h: {
+      cusco: { poly: [[.1504, .4506], [.4609, .3902], [.4915, .6032], [.1802, .6657]], reg: [.10, .27, .509, .70], c: [.318, .5251] },
+      lima:  { poly: [[.5712, .3895], [.8721, .4629], [.8307, .6744], [.5218, .5981]], reg: [.509, .27, .92, .715], c: [.699, .5312] },
+    },
+    v: {
+      cusco: { poly: [[.2122, .2573], [.7917, .2529], [.7943, .4767], [.2083, .4782]], reg: [.15, .06, .86, .405], c: [.5, .355] },
+      lima:  { poly: [[.2109, .5029], [.8034, .5065], [.8047, .7450], [.2083, .7406]], reg: [.15, .405, .86, .77], c: [.5, .615] },
+    },
+  };
+
+  let cw = 0, ch = 0, narrow = false, tall = false;
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cw = cv.clientWidth; ch = cv.clientHeight; narrow = cw / ch < 1.5; tall = cw / ch < .8;
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (base && base.still === 'cenital' && body.dataset.state === 'escritorio') base.v = deskView();
+  }
+  // Encaja una imagen cubriendo la pantalla; v = punto que queda al centro (0–1) y acercamiento.
+  function fit(im, v, now) {
+    const iw = im.videoWidth || im.naturalWidth, ih = im.videoHeight || im.naturalHeight;
+    const z = v.z * (1 + .004 * Math.sin(now / 3800));                                  // respiración
+    const s = Math.max(cw / iw, ch / ih) * z, w = cw / s, h = ch / s;
+    const cx = v.cx + ptr.x * .01 / z, cy = v.cy + ptr.y * .007 / z;                     // paralaje con el puntero
+    return { im, x: clamp(cx * iw - w / 2, 0, iw - w), y: clamp(cy * ih - h / 2, 0, ih - h), w, h, s, iw, ih };
+  }
+  const blit = (f, a) => { ctx.globalAlpha = a; ctx.drawImage(f.im, f.x, f.y, f.w, f.h, 0, 0, cw, ch); };
+  const proj = (f, u, v) => [(u * f.iw - f.x) * f.s, (v * f.ih - f.y) * f.s];
+
+  const vert = () => tall && !!GEO.v && okIm(IM.cenitalV) && okIm(IM.abiertosV);
+  const geo = () => (vert() ? GEO.v : GEO.h);
+  const deskView = () => ({ cx: .5, cy: .5, z: 1.03 });
+  // Acercamiento con el que la foto cenital coincide con el último fotograma del recorrido (en 16:9 es el mismo encuadre).
+  const deskMatch = () => ({ cx: .5, cy: .5, z: vert() ? 1.03 : 1.03 * Math.max(cw / 1280, ch / 720) * 1280 / Math.max(cw, ch) });
+  const mirrorView = (t) => ({ cx: lerp(narrow ? .555 : .5, .555, t), cy: lerp(.5, .53, t), z: lerp(1.03, 1.17, t) });
+
+  // Escena: { seq, t } (recorrido, t de 0 a 1) o { still, v } (foto fija con su vista)
+  let base = { still: 'puerta', v: { cx: .5, cy: .5, z: 1.03 } }, over = null, overA = 0;
+  const open = { cusco: 0, lima: 0 }, hov = { cusco: 0, lima: 0 }, hovT = { cusco: 0, lima: 0 };
+  let deskFit = null;
+
+  function drawScene(sc, a, now) {
+    if (sc.seq) {
+      const vd = VID[sc.seq], t = vd.duration ? clamp(vd.currentTime / vd.duration) : 0;
+      const v = { cx: narrow ? lerp(PAN[sc.seq][0], PAN[sc.seq][1], t) : .5, cy: .5, z: sc.z || 1.03 };
+      const src = okIm(vd) ? vd : (before[sc.seq] || (() => null))(); if (!okIm(src)) return;                // mientras el video llega, la imagen anterior
+      blit(fit(src, v, now), a);
+      return;
+    }
+    if (sc.still === 'cenital') return drawDesk(sc, a, now);
+    const im = IM[sc.still]; if (okIm(im)) blit(fit(im, sc.v, now), a);
+  }
+  // Recorte de la foto «abiertos» para un sobre, con los bordes difuminados para que no se note la unión.
+  const patches = {};
+  function patch(V, k) {
+    const key = (V ? 'v' : 'h') + k; if (patches[key]) return patches[key];
+    const im = V ? IM.abiertosV : IM.abiertos, u = (V ? GEO.v : GEO.h)[k].reg, iw = im.naturalWidth, ih = im.naturalHeight;
+    const x = Math.round(u[0] * iw), y = Math.round(u[1] * ih), w = Math.round((u[2] - u[0]) * iw), h = Math.round((u[3] - u[1]) * ih), fe = Math.max(4, Math.round(iw * .006));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d');
+    q.drawImage(im, x, y, w, h, 0, 0, w, h);
+    q.globalCompositeOperation = 'destination-in';
+    for (const [a0, b0, a1, b1] of [[0, 0, fe, 0], [w, 0, w - fe, 0], [0, 0, 0, fe], [0, h, 0, h - fe]]) {
+      const gr = q.createLinearGradient(a0, b0, a1, b1); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, '#000'); q.fillStyle = gr; q.fillRect(0, 0, w, h);
+    }
+    return (patches[key] = { c, u });
+  }
+  function drawDesk(sc, a, now) {
+    const V = vert(), closed = V ? IM.cenitalV : IM.cenital, opened = V ? IM.abiertosV : IM.abiertos, g = geo();
+    if (!okIm(closed)) return;
+    const f = fit(closed, sc.v, now); deskFit = f; blit(f, a);
+    for (const k of ['cusco', 'lima']) {                                                 // el sobre abierto se superpone solo en su zona
+      if (open[k] < .002 || !okIm(opened)) continue;
+      const P = patch(V, k), [x0, y0] = proj(f, P.u[0], P.u[1]), [x1, y1] = proj(f, P.u[2], P.u[3]);
+      ctx.globalAlpha = a * open[k]; ctx.drawImage(P.c, x0, y0, x1 - x0, y1 - y0);
+    }
+    for (const k of ['cusco', 'lima']) if (hov[k] > .01 && a > .99) lift(f, g[k], hov[k], open[k] > .5 ? opened : closed, open[k] > .5);
+    ctx.globalAlpha = 1;
+  }
+  // Al acercar el cursor, el sobre se despega un poco del escritorio: sombra alrededor (solo por fuera) y un brillo cálido encima.
+  function lift(f, g, h, src, isOpen) {
+    const mu = g.poly.reduce((t, q) => t + q[0], 0) / 4, mv = g.poly.reduce((t, q) => t + q[1], 0) / 4, gr = +qs.get('grow') || 1.045;
+    const pts = g.poly.map(([u, v]) => proj(f, mu + (u - mu) * gr, mv + (v - mv) * gr));          // un poco más grande: incluye el canto del sobre
+    const poly = () => { pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
+    const dpr = cv.width / cw;
+    if (!isOpen) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, cw, ch); poly(); ctx.clip('evenodd');
+      ctx.beginPath(); poly(); ctx.globalAlpha = 1;
+      ctx.shadowColor = `rgba(22,11,3,${(.5 * h).toFixed(3)})`; ctx.shadowBlur = 44 * h * dpr; ctx.shadowOffsetY = 20 * h * dpr; ctx.shadowOffsetX = 5 * h * dpr;
+      ctx.fillStyle = '#000'; ctx.fill();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.beginPath(); poly(); ctx.clip();
+    ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = .55 * h; ctx.fillStyle = '#fff6dc'; ctx.fillRect(0, 0, cw, ch);
+    ctx.restore(); ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ============ Animación ============ */
+  const tweens = new Set();
+  function tween(ms, fn, e = ease) {
+    if (reduced) ms = 1;
+    return new Promise((res) => { tweens.add({ t0: performance.now(), ms, fn, e, res }); });
+  }
+  function fadeTo(sc, ms) {
+    over = sc; overA = 0;
+    return tween(ms, (t) => { if (over === sc) overA = t; }, smooth).then(() => { if (over === sc) { base = sc; over = null; overA = 0; } });
+  }
+
+  const hots = [...document.querySelectorAll('.hot')], tags = [...document.querySelectorAll('.tag')];
+  function placeHots() {
+    if (!deskFit) return;
+    const g = geo(), st = body.dataset.state;
+    for (const h of hots) {
+      const k = h.dataset.k, pts = g[k].poly.map(([u, v]) => proj(deskFit, u, v));
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      const x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys);
+      h.style.transform = `translate(${x0.toFixed(1)}px, ${y0.toFixed(1)}px)`;
+      h.style.width = (x1 - x0).toFixed(1) + 'px'; h.style.height = (y1 - y0).toFixed(1) + 'px';
+      h.style.clipPath = `polygon(${pts.map((p) => `${(p[0] - x0).toFixed(1)}px ${(p[1] - y0).toFixed(1)}px`).join(',')})`;
+      const tg = tags.find((t) => t.dataset.k === k);
+      tg.style.left = ((x0 + x1) / 2).toFixed(1) + 'px'; tg.style.top = (vert() ? y1 - 40 : Math.min(y1 + 12, ch - 86)).toFixed(1) + 'px';   // en vertical, la etiqueta va dentro del sobre
+      tg.style.opacity = st === 'escritorio' ? 1 : 0;
+      tg.classList.toggle('on', hovT[k] > 0 && canHover);
+    }
+  }
+
+  function frame(now) {
+    ptr.x += (ptr.tx - ptr.x) * .05; ptr.y += (ptr.ty - ptr.y) * .05;
+    for (const tw of [...tweens]) {
+      const t = clamp((now - tw.t0) / tw.ms); tw.fn(tw.e(t));
+      if (t >= 1) { tweens.delete(tw); tw.res(); }
+    }
+    if (narr) narr.tick(now);
+    if (RD.live) rTick();
+    const st = body.dataset.state;
+    for (const k of ['cusco', 'lima']) {
+      let target = st === 'escritorio' ? hovT[k] : 0;
+      if (st === 'escritorio' && !canHover && !read[k] && !busy) target = .5 + .5 * Math.sin(now / 1100 + (k === 'lima' ? Math.PI : 0));   // en táctil, los sobres sin leer respiran
+      hov[k] += (target - hov[k]) * .1;
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = '#0a0705'; ctx.fillRect(0, 0, cw, ch);
+    if (RD.a < 1) { drawScene(base, 1, now); if (over && overA > 0) drawScene(over, overA, now); }
+    ctx.globalAlpha = 1;
+    if (RD.a > 0) rPaint(RD.a);                                                          // la película de la carta, encima del cuarto
+    if (st === 'escritorio') placeHots();
+    requestAnimationFrame(frame);
+  }
+  addEventListener('resize', () => { resize(); rMeasure(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => rMeasure());
+  if (canHover) addEventListener('pointermove', (e) => { ptr.tx = (e.clientX / innerWidth) * 2 - 1; ptr.ty = (e.clientY / innerHeight) * 2 - 1; });
+
+  /* ============ La voz: audio si existe; si no, el texto avanza solo ============ */
+  const lineEl = $('line'), clockEl = $('clock'), whoEl = $('who');
+  let narr = null, muted = false;
+  function narrate(lines, cfg, onTime) {
+    const weights = lines.map((l) => l.length + 16), total = weights.reduce((a, b) => a + b, 0);
+    const ends = []; weights.reduce((acc, w, i) => (ends[i] = (acc + w) / total, acc + w), 0);
+    let idx = -1, done, t0 = performance.now(), usingAudio = false, finished = false;
+    const audio = new Audio(); audio.preload = 'auto'; audio.muted = muted;
+    const promise = new Promise((r) => { done = r; });
+    const show = (i) => {
+      const first = idx < 0; idx = i; lineEl.classList.add('out');
+      setTimeout(() => { if (finished) return; lineEl.textContent = lines[i]; lineEl.classList.toggle('q', /^¿Valió/.test(lines[i])); lineEl.classList.remove('out'); }, first ? 60 : 420);
+    };
+    const finish = () => { if (finished) return; finished = true; audio.pause(); lineEl.classList.add('out'); clockEl.style.transform = 'scaleX(0)'; narr = null; done(); };
+    audio.addEventListener('playing', () => { usingAudio = true; }, { once: true });   // si el archivo no existe, sigue con reloj
+    audio.addEventListener('ended', finish);
+    audio.src = cfg.audio; audio.play().catch(() => {});
+    narr = {
+      audio,
+      tick(now) {
+        if (finished) return;
+        const live = usingAudio && audio.duration > 0;
+        const D = live ? audio.duration : cfg.dur, t = live ? audio.currentTime : (now - t0) / 1000, p = t / D;
+        if (p >= 1) return finish();
+        let i = 0; while (i < ends.length - 1 && p > ends[i]) i++;
+        if (i !== idx) show(i);
+        clockEl.style.transform = `scaleX(${p.toFixed(4)})`;
+        onTime(t, D);
+      },
+      skip: finish,
+    };
+    return promise;
+  }
+
+  /* ============ La música de cada carta: un bucle cuyo volumen sigue a la lectura ============ */
+  const music = (() => {
+    const MASTER = .6, bufs = {};
+    let ac = null, gain = null, src = null, level = 0, applied = -1, token = 0;
+    function ensure() {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+      if (!ac) { ac = new AC(); gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination); }
+      return true;
+    }
+    function load(url) {
+      if (!ensure()) return Promise.resolve(null);
+      if (!bufs[url]) bufs[url] = fetch(url).then((r) => r.arrayBuffer()).then((d) => new Promise((ok, no) => ac.decodeAudioData(d, ok, no))).catch(() => { delete bufs[url]; return null; });
+      return bufs[url];
+    }
+    function apply(force) {
+      if (!gain) return;
+      const target = muted ? 0 : level * MASTER;
+      if (!force && Math.abs(target - applied) < .01) return;
+      applied = target; gain.gain.setTargetAtTime(target, ac.currentTime, .7);            // cambia despacio, nunca de golpe
+    }
+    function halt(s, ms) { if (s) setTimeout(() => { try { s.stop(); } catch (e) {} }, ms); }
+    document.addEventListener('visibilitychange', () => { if (!ac || !src) return; if (document.hidden) ac.suspend(); else ac.resume().catch(() => {}); });
+    return {
+      load,
+      async play(url) {
+        if (!ensure()) return; const my = ++token;
+        ac.resume().catch(() => {});
+        const buf = await load(url); if (!buf || my !== token) return;
+        halt(src, 0); src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(gain); src.start();
+        apply(true);
+      },
+      set(v) { level = v; apply(false); },
+      refresh() { apply(true); },
+      stop() { token++; level = 0; if (!ac) return; applied = 0; gain.gain.setTargetAtTime(0, ac.currentTime, .4); halt(src, 2200); src = null; },
+      info: () => ({ estado: ac ? ac.state : 'sin iniciar', nivel: +level.toFixed(2), ganancia: gain ? +gain.gain.value.toFixed(3) : 0, sonando: !!src }),
+    };
+  })();
+
+  /* ============ La lectura: la carta avanza con el scroll y su película la sigue ============ */
+  const readEl = $('read'), readIn = $('readIn'), duskEl = $('dusk'), rbar = $('rbar');
+  const RD = { k: null, live: false, a: 0, scenes: null, blocks: [], active: 0, S: null, other: null, otherF: 0, mix: 0, inflight: 0, hint: null };
+  const rv = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('rin'); rv.unobserve(e.target); } }), { root: readEl, rootMargin: '0px 0px -20% 0px' });
+
+  function buildReading(k) {
+    const L = LECTURA[k], c = CONFIG.cartas[k];
+    if (!L.scenes) { L.scenes = {}; for (const [name, v] of Object.entries(L.escenas)) L.scenes[name] = { ...v, name, dir: L.dir, frames: new Array(N), next: 0, cur: 0, w: 1280, h: 720 }; }
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    let html = '';
+    L.partes.forEach(([, vol, blocks], pi) => {
+      html += `<section data-pi="${pi}">`;
+      for (const b of blocks) {
+        const d = `data-f="${b.f}" data-veil="${b.veil || 0}" data-vol="${b.vol ?? vol}"${b.dusk ? ` data-dusk="${b.dusk}"` : ''}`;
+        if (b.t === 'open') html += `<header class="rblk ropen" ${d}><p class="rk">${c.n}</p><h2>${c.titulo}</h2><p class="rhint">Desliza<span></span></p></header>`;
+        else if (b.t === 'gap') html += `<div class="rblk rgap" style="--h:${b.h}" ${d}>${(b.caps || []).map(([y, s]) => `<p class="rcap rv" style="--y:${y}%">${esc(s)}</p>`).join('')}</div>`;
+        else if (b.t === 'end') html += `<footer class="rblk rend" ${d}><p class="rk">${c.n} · ${c.titulo}</p><p class="rfin">Fin de la carta.</p><button class="btn" type="button" data-fin>Cerrar la carta</button></footer>`;
+        else html += `<div class="rblk rtxt ${b.t === 'big' ? 'c big' : b.t}" ${d}><div class="rcol">${b.p.map((s) => (s[0] === '~' ? `<p class="hand rv">${esc(s.slice(1))}</p>` : `<p class="rv">${esc(s)}</p>`)).join('')}</div></div>`;
+      }
+      html += '</section>';
+    });
+    readIn.innerHTML = html;
+    readIn.querySelectorAll('.rv').forEach((p) => {                                       // las frases aparecen una tras otra al entrar
+      const parts = p.textContent.match(/[^.?!»]+[.?!»,:;]*\s*/g) || [p.textContent]; p.textContent = '';
+      parts.forEach((txt, i) => { const s = document.createElement('span'); s.className = 'rs'; s.textContent = txt; s.style.transitionDelay = (i * .34) + 's'; p.appendChild(s); });
+      rv.observe(p);
+    });
+    RD.hint = readIn.querySelector('.rhint');
+    readIn.querySelector('[data-fin]').addEventListener('click', endReading);
+    RD.k = k; RD.scenes = L.scenes;
+  }
+  function rMeasure() {
+    if (!RD.k) return;
+    const top0 = readIn.getBoundingClientRect().top, parts = LECTURA[RD.k].partes;
+    RD.blocks = [...readIn.querySelectorAll('.rblk')].map((el) => {
+      const r = el.getBoundingClientRect(), f = el.dataset.f.split(',').map(Number), d = (el.dataset.dusk || '0,0').split(',').map(Number), pi = +el.parentNode.dataset.pi;
+      return { top: r.top - top0, bottom: r.bottom - top0, pi, scene: RD.scenes[parts[pi][0]], fa: f[0], fb: f[1], da: d[0], db: d[1], veil: +el.dataset.veil, vol: +el.dataset.vol };
+    });
+  }
+  new ResizeObserver(rMeasure).observe(readIn);
+
+  // Carga: primero la escena en pantalla, luego la siguiente, luego la anterior. Las lejanas sueltan sus fotogramas.
+  function rLoad(S, i) {
+    RD.inflight++;
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => { if (i === 0) { S.w = im.naturalWidth; S.h = im.naturalHeight; } RD.inflight--; rPump(); };
+    im.onerror = () => { RD.inflight--; rPump(); };
+    S.frames[i] = im; im.src = `${S.dir}/${S.name}/f_${String(i + 1).padStart(3, '0')}.webp`;
+  }
+  function rPump() {
+    if (!RD.k) return;
+    const parts = LECTURA[RD.k].partes, a = RD.active;
+    for (const pi of [a, a + 1, a - 1, a + 2]) {
+      if (pi < 0 || pi >= parts.length) continue;
+      const S = RD.scenes[parts[pi][0]];
+      while (S.next < N && RD.inflight < 8) rLoad(S, S.next++);
+      if (RD.inflight >= 8) return;
+    }
+  }
+  function rRelease(all) {
+    if (!RD.k) return;
+    const parts = LECTURA[RD.k].partes, keep = new Set();
+    if (!all) for (let pi = RD.active - 2; pi <= RD.active + 2; pi++) if (parts[pi]) keep.add(parts[pi][0]);
+    for (const S of Object.values(RD.scenes)) if (!keep.has(S.name) && S.next > 1) { for (let i = 1; i < N; i++) S.frames[i] = undefined; S.next = 1; }
+  }
+  function rNear(S, i) { while (i > 0 && !okIm(S.frames[i])) i--; return okIm(S.frames[i]) ? S.frames[i] : null; }
+  function rRect(S, f) {
+    const portrait = cw < ch, v = S.view ? S.view(f, portrait) : { z: 1, cx: portrait ? S.cxP : S.cx, cy: S.cy };
+    const s = Math.max(cw / S.w, ch / S.h) * v.z, w = cw / s, h = ch / s;
+    return [clamp(v.cx * S.w - w / 2, 0, S.w - w), clamp(v.cy * S.h - h / 2, 0, S.h - h), w, h];
+  }
+  function rDraw(S, f, alpha) {
+    f = clamp(f, 0, N - 1);
+    const i = Math.floor(f), fr = f - i, a = rNear(S, i); if (!a) return;
+    const r = rRect(S, f);
+    ctx.globalAlpha = alpha; ctx.drawImage(a, r[0], r[1], r[2], r[3], 0, 0, cw, ch);
+    const b = S.frames[i + 1];                                                           // entre dos fotogramas se mezclan: así no salta
+    if (fr > .03 && okIm(b) && a === S.frames[i]) { ctx.globalAlpha = alpha * fr; ctx.drawImage(b, r[0], r[1], r[2], r[3], 0, 0, cw, ch); }
+  }
+  function rPaint(a) {
+    if (!RD.S) return;
+    rDraw(RD.S, RD.S.cur, a);
+    if (RD.other && RD.mix > 0) rDraw(RD.other, RD.otherF, a * RD.mix);
+    ctx.globalAlpha = 1;
+  }
+  function rTick() {
+    const B = RD.blocks; if (!B.length) return;
+    const vh = readEl.clientHeight, y = readEl.scrollTop, c = y + vh * .5;
+    let i = 0; while (i < B.length - 1 && c >= B[i].bottom) i++;
+    const b = B[i], prev = B[i - 1], next = B[i + 1], t = clamp((c - b.top) / (b.bottom - b.top)), S = b.scene;
+    if (b.pi !== RD.active) { RD.active = b.pi; rRelease(); rPump(); }
+    const target = lerp(b.fa, b.fb, t);                                                  // fotograma que toca, con un poco de inercia
+    if (RD.S !== S && RD.other !== S) S.cur = target;
+    S.cur += (target - S.cur) * (reduced ? 1 : .16); if (Math.abs(target - S.cur) < .02) S.cur = target;
+    const X = vh * .42; let other = null, otherF = 0, mix = 0;                           // fundido con la escena vecina cerca del límite
+    if (next && next.pi !== b.pi && b.bottom - c < X) { other = next.scene; otherF = next.fa; mix = smooth(1 - (b.bottom - c) / X) * .5; }
+    else if (prev && prev.pi !== b.pi && c - b.top < X) { other = prev.scene; otherF = prev.fb; mix = smooth(1 - (c - b.top) / X) * .5; }
+    if (other && other !== S) other.cur = otherF;
+    RD.S = S; RD.other = other; RD.otherF = otherF; RD.mix = mix;
+    const E = Math.min(vh * .32, (b.bottom - b.top) / 2);
+    const eased = (key) => {                                                             // valor del bloque, suavizado hacia el del vecino en cada borde
+      const mid = b[key];
+      if (c - b.top < E) return lerp(prev ? (prev[key] + mid) / 2 : mid, mid, smooth((c - b.top) / E));
+      if (b.bottom - c < E) return lerp(next ? (next[key] + mid) / 2 : mid, mid, smooth((b.bottom - c) / E));
+      return mid;
+    };
+    const dk = lerp(b.da, b.db, t);
+    body.style.setProperty('--dim', (eased('veil') + dk * .1).toFixed(3));               // velo: oscurece para leer, se levanta en los momentos sin voz
+    duskEl.style.opacity = (dk * .72).toFixed(3);
+    music.set(eased('vol'));
+    rbar.style.transform = `scaleX(${clamp(y / Math.max(1, readEl.scrollHeight - vh)).toFixed(4)})`;
+    if (RD.hint) RD.hint.classList.toggle('off', y > 30);
+  }
+
+  /* ============ Momentos ============ */
+  const read = { cusco: false, lima: false };
+  let current = null, busy = false, epoch = 0, walkPos = 0;
+  const setState = (s) => { body.dataset.state = s; };
+
+  // El recorrido de entrada: tres tramos seguidos (puerta, cuarto, escritorio) con pausas entre ellos.
+  // Cada tramo dura lo que dura su video (lento y fluido); si la voz es corta, se acorta lo justo.
+  const walkD = (D, k = 'c1') => clamp(D * .25, Math.min(8, D * .3), VID[k].duration || 13.4);
+  function setWalk(pos, D = 0) {
+    walkPos = clamp(pos, 0, 3); if (reduced) walkPos = Math.round(walkPos);
+    const k = Math.min(2, Math.floor(walkPos)), name = ORDER[k];
+    if (base.seq !== name && !(over && over.seq === name)) {
+      if (k === 0 || reduced || !base.seq) base = { seq: name }; else fadeTo({ seq: name }, 520);   // entre tramos, un fundido corto: sin salto
+      warm(ORDER[k + 1]);
+    }
+    drive(name, walkPos - k, D ? walkD(D, name) : 8);
+  }
+  function walkAt(t, D) {
+    const d = ORDER.slice(0, 3).map((k) => walkD(D, k)), starts = [.5, Math.max(.9 + d[0], D * .36), D - d[2] - 1.2];
+    let p = 0; starts.forEach((s, i) => { p += clamp((t - s) / d[i]); }); return p;
+  }
+
+  async function enter() {
+    if (busy) return; busy = true; const my = ++epoch;
+    const b = $('enter');
+    if (VID.c1.readyState < 3) { b.textContent = 'Abriendo…'; await ready('c1'); b.textContent = 'Abrir la puerta'; if (my !== epoch) return; }
+    setState('prologo'); whoEl.textContent = 'Prólogo'; ORDER.forEach((k) => drive(k, 0)); setWalk(0); warm('c2');
+    await narrate(PROLOGO, CONFIG.prologo, (t, D) => setWalk(walkAt(t, D), D));
+    if (my !== epoch) return;
+    const early = walkPos < 2.97 || !VID.c3.duration || VID.c3.currentTime < VID.c3.duration - .5;   // si se saltó el prólogo, funde directo al escritorio
+    await fadeTo({ still: 'cenital', v: deskMatch() }, early ? 1200 : vert() ? 1000 : 600); halt(); warm('c4'); if (my !== epoch) return;
+    toDesk();                                                                            // y la cámara se separa lo justo para ver los dos sobres
+    await moveView(deskView(), 1500); if (my !== epoch) return;
+    busy = false;
+  }
+  function toDesk() {
+    setState('escritorio');
+    const both = read.cusco && read.lima;
+    $('hint').textContent = both ? '¿Valió la pena irme?' : (read.cusco || read.lima) ? 'Queda un sobre.' : 'Elige un sobre.';
+    $('turn').classList.toggle('on', both); warm('ab_cusco'); warm('ab_lima');
+    tags.forEach((t) => { const k = t.dataset.k; t.textContent = `${CONFIG.cartas[k].n} · ${read[k] ? 'leída' : 'abrir'}`; });
+    hots.forEach((h) => { const k = h.dataset.k; h.setAttribute('aria-label', `${read[k] ? 'Volver a abrir' : 'Abrir'} la carta: ${CONFIG.cartas[k].titulo}`); });
+  }
+  function embed(url) {
+    const yt = url.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);
+    if (yt) return `<iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0" title="Video de la carta" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    const vm = url.match(/vimeo\.com\/(\d+)/);
+    if (vm) return `<iframe src="https://player.vimeo.com/video/${vm[1]}" title="Video de la carta" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    return `<video src="${url}" controls playsinline preload="metadata"></video>`;
+  }
+  const moveView = (to, ms) => { const sc = base, from = { ...sc.v }; return tween(ms, (t) => { sc.v = { cx: lerp(from.cx, to.cx, t), cy: lerp(from.cy, to.cy, t), z: lerp(from.z, to.z, t) }; }); };
+
+  // Abrir un sobre: la cámara baja hacia él, el sobre se abre y sale la hoja (clip real), y la cámara entra en la carta.
+  // Ahí están el video de la carta y el botón para leerla. Al guardar la carta, el mismo clip corre al revés.
+  const hubEl = $('hub'), hubFilm = $('hubFilm');
+  // Vista de la foto del escritorio en la que el sobre se ve del mismo tamaño que en el primer fotograma de su clip
+  // (el clip es un recorte 1.7× de la foto horizontal, centrado en el sobre): así la foto y el clip empalman.
+  const letterView = (k) => {
+    const g = geo()[k], H = GEO.h[k], im = vert() ? IM.cenitalV : IM.cenital, iw = im.naturalWidth, ih = im.naturalHeight, hw = IM.cenital.naturalWidth, hh = IM.cenital.naturalHeight;
+    const side = (q, w, h) => Math.hypot((q.poly[1][0] - q.poly[0][0]) * w, (q.poly[1][1] - q.poly[0][1]) * h);
+    const z = (side(H, hw, hh) * 1.7 * (1920 / hw) * Math.max(cw / 1920, ch / 1080) * 1.03) / (side(g, iw, ih) * Math.max(cw / iw, ch / ih));
+    return { cx: g.c[0], cy: g.c[1], z: z || 1.75 };
+  };
+  function fillHub(k) {
+    const c = CONFIG.cartas[k];
+    $('hubN').textContent = c.n; $('hubT').textContent = c.titulo;
+    hubFilm.innerHTML = c.video ? embed(c.video) : '<div class="soon"><i></i><p>El video de esta carta</p><small>Pendiente de recibir</small></div>';
+    hubEl.scrollTop = 0;
+  }
+  async function openLetter(k) {
+    if (busy || body.dataset.state !== 'escritorio' || base.still !== 'cenital') return; busy = true; current = k;
+    const L = LECTURA[k], ab = 'ab_' + k, v = VID[ab]; hovT[k] = 0;
+    if (RD.k !== k) { rRelease(true); buildReading(k); }                                 // la lectura se prepara mientras tanto
+    RD.active = 0; RD.S = null; RD.other = null; readEl.scrollTop = 0; rMeasure(); rPump(); music.load(L.musica);
+    readIn.querySelectorAll('.rin').forEach((el) => { el.classList.remove('rin'); rv.observe(el); });
+    fillHub(k); setState('abriendo'); warm('ci_' + k);
+    await Promise.all([moveView(letterView(k), 1300), ready(ab)]);                        // la cámara baja hacia el sobre
+    const sc = { seq: ab, z: 1.03 };
+    if (okIm(v) && !reduced) {
+      rewind(v);
+      await fadeTo(sc, vert() ? 600 : 260);
+      await playClip(v, 1.1);                                                            // el sobre se abre y la hoja sale
+    } else await fadeTo(sc, 500);
+    setState('carta'); busy = false; $('hubRead').focus({ preventScroll: true });         // los botones responden desde que aparecen
+    tween(1300, (t) => { sc.z = lerp(1.03, 1.42, t); }, smooth);                           // la cámara entra en la carta
+  }
+  async function startReading() {
+    const k = current; if (busy || !k || body.dataset.state !== 'carta') return; busy = true;
+    const L = LECTURA[k], S0 = RD.scenes[L.partes[0][0]], t0 = performance.now();
+    hubFilm.innerHTML = hubFilm.innerHTML;                                               // si el video estaba sonando, se detiene
+    while (!okIm(S0.frames[0]) && performance.now() - t0 < 4000) await wait(120);        // que la primera imagen de la carta ya esté
+    RD.live = true; rTick(); setState('lectura');
+    music.play(L.musica);
+    await tween(1400, (t) => { RD.a = t; }, smooth);
+    busy = false; readEl.focus({ preventScroll: true });
+  }
+  // Guardar la carta: la cámara sale, la hoja se dobla y vuelve a su sobre, el sobre se cierra, y se regresa al escritorio.
+  async function closeLetter(k) {
+    const ci = 'ci_' + k, v = VID[ci], z0 = base.z || 1.03;
+    hubFilm.innerHTML = ''; setState('abriendo');
+    await ready(ci);
+    const still = { still: 'cenital', v: letterView(k) };
+    if (okIm(v) && !reduced) {
+      rewind(v);
+      const sc = { seq: ci, z: z0 }; base = sc; over = null;
+      tween(1000, (t) => { sc.z = lerp(z0, 1.03, t); }, smooth);
+      await playClip(v, 1.1);
+    }
+    await fadeTo(still, vert() ? 600 : 300);
+    read[k] = true; current = null; rewind(VID['ab_' + k]);
+    toDesk();
+    await moveView(deskView(), 1400); busy = false;
+  }
+  async function shutLetter() {                                                          // desde la pantalla de la carta
+    const k = current; if (busy || !k || body.dataset.state !== 'carta') return; busy = true;
+    await closeLetter(k);
+  }
+  async function endReading() {                                                          // desde el final de la lectura
+    if (busy || !RD.live || !current) return; busy = true;
+    const k = current;
+    RD.live = false; music.stop();
+    body.style.removeProperty('--dim'); duskEl.style.opacity = 0;
+    setState('abriendo');
+    await tween(1000, (t) => { RD.a = 1 - t; }, smooth);
+    await closeLetter(k);
+  }
+  async function closing() {
+    if (busy) return; busy = true; const my = ++epoch;
+    setState('cierre'); whoEl.textContent = 'Querido yo de antes de irme';
+    await ready('c4'); if (my !== epoch) return;
+    drive('c4', 0);
+    const V = vert(), sc4 = { seq: 'c4' };                                               // la cámara sube desde los sobres (cerrados) hacia la pared:
+    moveView({ cx: .5, cy: 0, z: deskView().z * 1.3 }, 1500);                            // la foto se va hacia arriba y se funde con el recorrido,
+    await fadeTo(sc4, 1300); if (my !== epoch) return;                                   // que empieza ya en la pared
+    let atMirror = false;
+    const toMirror = () => {
+      if (atMirror) return Promise.resolve(); atMirror = true;
+      const m = { still: 'espejo', v: mirrorView(0) };
+      tween(30000, (t) => { m.v = mirrorView(t); }, smooth);                             // la cámara se acerca despacio al espejo
+      return fadeTo(m, 900);
+    };
+    await narrate(CIERRE, CONFIG.cierre, (t, D) => {
+      if (atMirror) return;
+      const d = walkD(D * .8, 'c4'), p = drive('c4', clamp((t - .4) / d), d), v4 = VID.c4;
+      if (p >= 1 && (v4.ended || v4.paused || !v4.duration)) toMirror();
+    });
+    if (my !== epoch) return;
+    if (!atMirror) { await toMirror(); if (my !== epoch) return; }
+    halt();
+    busy = false; setState('final');
+  }
+  function reset() {
+    epoch++; if (narr) narr.skip(); halt();
+    tweens.clear(); over = null; overA = 0; busy = false; current = null;
+    hovT.cusco = hovT.lima = 0; hubFilm.innerHTML = '';
+    if (RD.live || RD.a > 0) { RD.live = false; RD.a = 0; music.stop(); body.style.removeProperty('--dim'); duskEl.style.opacity = 0; }
+  }
+  function restart() {
+    reset(); read.cusco = read.lima = false; open.cusco = open.lima = 0;
+    base = { still: 'puerta', v: { cx: .5, cy: .5, z: 1.03 } }; walkPos = 0;
+    setState('puerta');
+  }
+
+  $('enter').addEventListener('click', enter);
+  $('skip').addEventListener('click', () => narr && narr.skip());
+  $('hubRead').addEventListener('click', startReading);
+  $('hubClose').addEventListener('click', shutLetter);
+  hots.forEach((h) => {
+    const k = h.dataset.k;
+    h.addEventListener('click', () => openLetter(k));
+    h.addEventListener('pointerenter', () => { if (canHover) hovT[k] = 1; });
+    h.addEventListener('pointerleave', () => { hovT[k] = 0; });
+    h.addEventListener('focus', () => { if (h.matches(':focus-visible')) hovT[k] = 1; });
+    h.addEventListener('blur', () => { hovT[k] = 0; });
+  });
+  $('toEnd').addEventListener('click', closing);
+  $('again').addEventListener('click', restart);
+  $('sound').addEventListener('click', (e) => {
+    muted = !muted; if (narr) narr.audio.muted = muted; music.refresh();
+    e.currentTarget.textContent = muted ? 'Sonido: no' : 'Sonido: sí'; e.currentTarget.setAttribute('aria-pressed', String(!muted));
+  });
+
+  // Guía del prototipo: saltos directos para revisar cada momento
+  const proto = $('proto');
+  $('protoBtn').addEventListener('click', (e) => { const o = proto.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(o)); });
+  proto.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    proto.classList.remove('open');
+    const to = b.dataset.go;
+    if (to === 'puerta') return restart();
+    reset(); base = { still: 'cenital', v: deskView() }; walkPos = 3;
+    if (to === 'escritorio') return toDesk();
+    read.cusco = read.lima = true; open.cusco = open.lima = 1; toDesk(); closing();
+  }));
+
+  resize(); requestAnimationFrame(frame);
+  window.__cuarto = { VID, GEO, open, read, hovT, setWalk, state: () => body.dataset.state, scene: () => base, RD, music, LECTURA };
+})();
+</script>
+</body>
+</html>
