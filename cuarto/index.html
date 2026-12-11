@@ -939,7 +939,7 @@
     });
     RD.hint = readIn.querySelector('.rhint');
     readIn.querySelector('[data-fin]').addEventListener('click', endReading);
-    RD.k = k; RD.scenes = L.scenes;
+    RD.k = k; RD.scenes = L.scenes; RD.last = null;
   }
   function rMeasure() {
     if (!RD.k) return;
@@ -952,20 +952,25 @@
   new ResizeObserver(rMeasure).observe(readIn);
 
   // Carga: primero la escena en pantalla, luego la siguiente, luego la anterior. Las lejanas sueltan sus fotogramas.
+  // Orden de carga: primero uno de cada 32 fotogramas, luego uno de cada 16, 8… así cada escena tiene imagen enseguida y luego se afina.
+  const ORD = (() => { const o = [], s = new Set(); for (const st of [32, 16, 8, 4, 2, 1]) for (let i = 0; i < N; i += st) if (!s.has(i)) { s.add(i); o.push(i); } return o; })();
+  const KEEP = N / 8;                                                                    // los 12 primeros de ORD (uno de cada 8) no se sueltan nunca
+  const frameUrl = (dir, name, i) => `${dir}/${name}/f_${String(i + 1).padStart(3, '0')}.webp`;
   function rLoad(S, i) {
     RD.inflight++;
     const im = new Image(); im.decoding = 'async';
     im.onload = () => { if (i === 0) { S.w = im.naturalWidth; S.h = im.naturalHeight; } RD.inflight--; rPump(); };
     im.onerror = () => { RD.inflight--; rPump(); };
-    S.frames[i] = im; im.src = `${S.dir}/${S.name}/f_${String(i + 1).padStart(3, '0')}.webp`;
+    const u = frameUrl(S.dir, S.name, i); pre.seen.add(u);
+    S.frames[i] = im; im.src = u;
   }
   function rPump() {
     if (!RD.k) return;
     const parts = LECTURA[RD.k].partes, a = RD.active;
-    for (const pi of [a, a + 1, a - 1, a + 2]) {
+    for (const pass of [KEEP, N]) for (const pi of [a, a + 1, a - 1, a + 2]) {             // primero el esqueleto de las cuatro escenas cercanas, luego el detalle
       if (pi < 0 || pi >= parts.length) continue;
       const S = RD.scenes[parts[pi][0]];
-      while (S.next < N && RD.inflight < 8) rLoad(S, S.next++);
+      while (S.next < pass && RD.inflight < 8) rLoad(S, ORD[S.next++]);
       if (RD.inflight >= 8) return;
     }
   }
@@ -973,8 +978,47 @@
     if (!RD.k) return;
     const parts = LECTURA[RD.k].partes, keep = new Set();
     if (!all) for (let pi = RD.active - 2; pi <= RD.active + 2; pi++) if (parts[pi]) keep.add(parts[pi][0]);
-    for (const S of Object.values(RD.scenes)) if (!keep.has(S.name) && S.next > 1) { for (let i = 1; i < N; i++) S.frames[i] = undefined; S.next = 1; }
+    for (const S of Object.values(RD.scenes)) if (!keep.has(S.name) && S.next > KEEP) { for (let j = KEEP; j < N; j++) S.frames[ORD[j]] = undefined; S.next = KEEP; }
   }
+
+  /* ============ Precarga: mientras se mira, el resto del sitio baja en silencio ============ */
+  // Baja a la caché del navegador, sin decodificar: luego cada imagen aparece al instante. Las de la carta elegida van primero.
+  const pre = (() => {
+    const seen = new Set(), jobs = []; let run = 0, on = false;
+    const lite = !!(navigator.connection && navigator.connection.saveData);                // con «ahorro de datos» solo el esqueleto de cada escena
+    const max = () => (body.dataset.state === 'carta' && !filmV.paused ? 2 : 4);         // si el video de la carta está sonando, se le deja la red
+    function add(u, k, lvl) { if (!seen.has(u)) jobs.push({ u, k, lvl }); }
+    function pick() {
+      let bi = -1, bs = 1e9;
+      for (let i = 0; i < jobs.length; i++) {
+        const j = jobs[i]; if (seen.has(j.u)) { jobs.splice(i--, 1); continue; }
+        const s = j.lvl + (j.k && current && j.k !== current ? 3 : 0); if (s < bs) { bs = s; bi = i; }
+      }
+      return bi < 0 ? null : jobs.splice(bi, 1)[0];
+    }
+    function pump() {
+      if (!on) return;
+      while (run < max()) {
+        const j = pick(); if (!j) return; seen.add(j.u); run++;
+        fetch(j.u, { priority: 'low' }).then((r) => r.blob()).catch(() => {}).then(() => { run--; pump(); });
+      }
+    }
+    function start() {
+      if (on) return; on = true;
+      for (const L of Object.values(LECTURA)) add(L.musica, null, 0);                    // la música de las cartas y la del cierre, antes que nada
+      if (CONFIG.cierre.musica) add(CONFIG.cierre.musica, null, 0);
+      for (const st of [1, 2]) for (const k of Object.keys(LECTURA)) {                       // nivel 1: uno de cada 8 fotogramas de todas las escenas · nivel 2: el resto
+        if (st === 2 && lite) break;
+        const L = LECTURA[k];
+        for (const name of Object.keys(L.escenas)) ORD.slice(st === 1 ? 0 : KEEP, st === 1 ? KEEP : N).forEach((i) => add(frameUrl(L.dir, name, i), k, st));
+      }
+      pump();
+    }
+    setInterval(() => { if (on) pump(); }, 1500);                                       // por si cambió el estado (el video se pausó, se eligió una carta)
+    return { seen, start, pump };
+  })();
+  const fontsLoad = () => { if (document.fonts) ['1em "Homemade Apple"', '1em "EB Garamond"', 'italic 1em "EB Garamond"', '1em "Cormorant Garamond"', 'italic 1em "Cormorant Garamond"'].forEach((f) => document.fonts.load(f).catch(() => {})); };
+  window.addEventListener('load', () => { fontsLoad(); ready('c1', 8000).then(() => setTimeout(pre.start, 600)); });   // primero la puerta y su clip; lo demás baja detrás
   function rNear(S, i) { while (i > 0 && !okIm(S.frames[i])) i--; return okIm(S.frames[i]) ? S.frames[i] : null; }
   function pxAt(P, f) {                                                                  // x de interés del plano que toca; entre dos planos se mezcla, como la imagen
     const seg = (i) => { let e = P[0]; for (const q of P) { if (q[0] <= i) e = q; else break; } return e; };
@@ -989,8 +1033,10 @@
   }
   function rDraw(S, f, alpha) {
     f = clamp(f, 0, N - 1);
-    const i = Math.floor(f), fr = f - i, a = rNear(S, i); if (!a) return;
+    const i = Math.floor(f), fr = f - i, a = rNear(S, i);
+    if (!a) { const l = RD.last; if (l && l.S !== S && alpha > .5) { ctx.globalAlpha = alpha; ctx.drawImage(l.a, l.r[0], l.r[1], l.r[2], l.r[3], 0, 0, cw, ch); } return; }   // aún no bajó: queda la última imagen, nunca negro
     const r = rRect(S, f);
+    if (alpha > .5) RD.last = { S, a, r };
     ctx.globalAlpha = alpha; ctx.drawImage(a, r[0], r[1], r[2], r[3], 0, 0, cw, ch);
     const b = S.frames[i + 1];                                                           // entre dos fotogramas se mezclan: así no salta
     if (fr > .03 && okIm(b) && a === S.frames[i]) { ctx.globalAlpha = alpha * fr; ctx.drawImage(b, r[0], r[1], r[2], r[3], 0, 0, cw, ch); }
@@ -1059,6 +1105,7 @@
     fx.play('toque', { vol: .8 });                                                       // la mano en la manija
     if (VID.c1.readyState < 3) { b.textContent = 'Abriendo…'; await ready('c1', 3000); b.textContent = 'Abrir la puerta'; if (my !== epoch) return; }
     setState('prologo'); whoEl.textContent = 'Prólogo'; ORDER.forEach((k) => drive(k, 0)); setWalk(0); ready('c2');
+    SOBRE.forEach(warm); pre.start(); fontsLoad();                                       // el prólogo dura más de un minuto: se aprovecha para bajar lo que viene
     fx.play('puerta', { delay: 2.15 });                                                  // la puerta cede justo antes de que empiece la voz
     await narrate(PROLOGO, CONFIG.prologo, (t, D) => setWalk(walkAt(t, D), D));
     if (my !== epoch) return;
@@ -1172,7 +1219,9 @@
     const k = current; if (busy || !k || body.dataset.state !== 'carta') return; busy = true;
     const L = LECTURA[k], S0 = RD.scenes[L.partes[0][0]], t0 = performance.now();
     if (filmV.isConnected) stopFilm(); else hubFilm.innerHTML = hubFilm.innerHTML;       // si el video estaba sonando, se detiene
+    const hand = document.fonts ? document.fonts.load('1em "Homemade Apple"').catch(() => {}) : null;
     while (!okIm(S0.frames[0]) && performance.now() - t0 < 4000) await wait(120);        // que la primera imagen de la carta ya esté
+    if (hand) await Promise.race([hand, wait(1500)]);                                   // y la letra a mano, para que no cambie de forma al aparecer
     RD.live = true; rTick(); setState('lectura'); fx.play('pagina');
     music.play(L.musica);
     await tween(1400, (t) => { RD.a = t; }, smooth);
